@@ -555,4 +555,6 @@ const _ta = <String, String>{
   'Could not load the crop list': 'பயிர் பட்டியலை ஏற்ற முடியவில்லை',
   'Plot / field name': 'நிலம் / வயல் பெயர்',
   'Add another leaf of the same plant ({n}/3) — more accurate': 'அதே செடியின் இன்னொரு இலையைச் சேர் ({n}/3) — துல்லியம் கூடும்',
+  'Listen to the result': 'முடிவைக் கேளுங்கள்',
+  'Always read aloud': 'எப்போதும் படித்துக் காட்டு',
 };

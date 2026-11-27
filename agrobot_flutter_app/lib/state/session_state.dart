@@ -32,6 +32,7 @@ class SessionState extends ChangeNotifier {
     voiceEngine = _prefs.getString(_kVoiceEngine) ?? 'local';
     autoRead = _prefs.getBool(_kAutoRead) ?? false;
     gardenMode = _prefs.getBool(_kGarden) ?? false;
+    autoSpeak = _prefs.getBool(_kAutoSpeak) ?? false;
   }
 
   static Future<SessionState> load({http.Client? httpClient, ServerFinder? findServer, ScanQueue? queue}) async =>
@@ -45,6 +46,7 @@ class SessionState extends ChangeNotifier {
   static const _kVoiceEngine = 'voice_engine';
   static const _kAutoRead = 'voice_auto_read';
   static const _kGarden = 'garden_mode';
+  static const _kAutoSpeak = 'auto_speak_results';
 
   final SharedPreferences _prefs;
   final http.Client? _httpClient;
@@ -65,6 +67,9 @@ class SessionState extends ChangeNotifier {
 
   /// Home-garden mode (pots, terrace): doses per litre, and farm-only tools (market prices, fertilizer bags) hidden.
   late bool gardenMode;
+
+  /// Read every new scan result aloud (for farmers who find reading hard).
+  late bool autoSpeak;
   String? _token;
   AppUser? user;
   ServerHealth? health;
@@ -101,6 +106,12 @@ class SessionState extends ChangeNotifier {
   Future<void> setVoiceEngine(String engine) async {
     voiceEngine = engine;
     await _prefs.setString(_kVoiceEngine, engine);
+    notifyListeners();
+  }
+
+  Future<void> setAutoSpeak(bool value) async {
+    autoSpeak = value;
+    await _prefs.setBool(_kAutoSpeak, value);
     notifyListeners();
   }
 

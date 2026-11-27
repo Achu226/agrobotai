@@ -66,6 +66,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       onSuccess: session.recordSuccess,
       queue: session.queue,
       onSavedOffline: session.refreshQueue,
+      language: () => session.language,
     )..addListener(_onChange);
     WidgetsBinding.instance.addObserver(this);
     _c.startCamera();
@@ -236,7 +237,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       case ScanPhase.analysisSucceeded:
       case ScanPhase.analysisUncertain:
         return [
-          ScanResultView(scan: _c.result!, localImage: _c.capturedImage, footer: [
+          ScanResultView(scan: _c.result!, localImage: _c.capturedImage, fresh: true, footer: [
             const SizedBox(height: 8),
             OutlinedButton.icon(onPressed: _c.retake, icon: const Icon(Icons.refresh), label: Text(context.tr('Scan another leaf'))),
           ]),

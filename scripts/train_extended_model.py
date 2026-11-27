@@ -42,15 +42,17 @@ GARDEN_AS_OTHER = "--garden-as-other" in sys.argv
 if GARDEN_AS_OTHER:
     sys.argv.remove("--garden-as-other")
 # Garden photos per split added to Other_plant (it has ~600 train photos; all 9k garden photos would swamp it)
-GARDEN_CAP = {"train": 1500, "val": 300}
+GARDEN_CAP = {"train": 400, "val": 100}
 EXTRA_ROOTS = [ROOT / "data/disease_ext"] + ([] if GARDEN_AS_OTHER else [GARDEN])
+# Expert-reviewed farmer scans (scripts/export_reviewed_scans.py): real field photos from the app
+EXTRA_ROOTS += [r for r in [ROOT / "data/farmer_reviewed"] if r.exists()]
 NEW = [c for r in EXTRA_ROOTS if (r / "sources.json").exists()
        for c in json.loads((r / "sources.json").read_text(encoding="utf-8"))["classes"] if c not in OLD_CLASSES]
 NEW = list(dict.fromkeys(NEW))
 CLASSES = OLD_CLASSES + NEW
 # Files from real field photos (name prefix). The garden sets are NOT listed: they are studio-style photos, and
 # counting them as field halved how often PlantDoc photos were drawn (field test fell 69.9 -> 64.4%).
-FIELD_SOURCES = ("rice_", "banana_", "other_")
+FIELD_SOURCES = ("rice_", "banana_", "other_", "farmer_")
 FIELD_SHARE = 0.4
 OUT = ROOT / "models" / ("disease_model_ext_other.pt" if GARDEN_AS_OTHER else "disease_model_ext.pt")
 

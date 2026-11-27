@@ -45,6 +45,9 @@ from src.pipeline import analyze_image
 
 # A confirmed pest + disease single-view confidence below this => treat the photo as an insect photo
 INSECT_PHOTO_DISEASE_LIMIT = 0.97
+# Share of coloured pixels blown out to full brightness above which no confident diagnosis is given: a washed-out
+# leaf looked like mosaic virus at 99.8% in the stress test. Real photos: 99.5th percentile 0.004 (lab) - 0.22 (field).
+OVEREXPOSED_LIMIT = 0.20
 UNCERTAIN_MESSAGE = "Unable to make a reliable diagnosis. Please capture a clearer image or consult an agricultural expert."
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "BMP"}
 Image.MAX_IMAGE_PIXELS = 60_000_000  # reject decompression bombs
@@ -349,6 +352,10 @@ def analyze(image_rgb: np.ndarray, crop: str | None = None, include_advice: bool
     if insect_photo and disease["state"] in ("disease_detected", "no_disease_detected", "uncertain"):
         disease.update(state="uncertain", message=UNCERTAIN_MESSAGE, uncertainty_reasons=disease.get("uncertainty_reasons", []) + [
             "the photo appears to show an insect rather than a leaf close-up; the disease model was trained on leaf close-ups"])
+    blown = float(((image_rgb.max(axis=2) >= 254) & (image_rgb.min(axis=2) < 250)).mean())
+    if blown > OVEREXPOSED_LIMIT and disease["state"] in ("disease_detected", "no_disease_detected"):
+        disease.update(state="uncertain", message=UNCERTAIN_MESSAGE, uncertainty_reasons=disease.get("uncertainty_reasons", []) + [
+            f"the photo is too bright ({blown * 100:.0f}% of the leaf colour is washed out); retake in shade or without flash"])
     if disease["state"] == "failed" and pest["state"] in ("failed", "unavailable"):
         raise InferenceError(500, "inference_failed", f"Inference failed: {disease['message']}")
     summary_state, summary_message = summarize(disease, pest)
@@ -402,4 +409,35 @@ def analyze(image_rgb: np.ndarray, crop: str | None = None, include_advice: bool
     elif include_advice and summary_state in ADVISABLE_STATES:
         result["advice"] = farm_advisor.advise_scan(result, language, sensors)
         result["advice_by_language"] = {result["advice"]["language"]: result["advice"]}
+    result["spoken"] = spoken_summary(result, language)
     return result
+
+
+_SPOKEN = {
+    "found": {"ta": "{name} கண்டறியப்பட்டது. நம்பிக்கை {conf} சதவீதம். கீழே உள்ள ஆலோசனையைக் கேளுங்கள்.",
+              "en": "{name} detected, {conf} percent confidence. Listen to the advice below."},
+    "uncertain": {"ta": "உறுதியாகச் சொல்ல முடியவில்லை. பகல் வெளிச்சத்தில், ஒரு இலை முழுவதும் தெரியும்படி மீண்டும் படம் எடுங்கள்.",
+                  "en": "Not sure. Take another photo in daylight, with one leaf filling the frame."},
+    "none": {"ta": "ஆதரிக்கப்படும் நோய் அல்லது பூச்சி எதுவும் கண்டறியப்படவில்லை. அறிகுறிகள் தொடர்ந்தால் வேளாண் அலுவலரை அணுகுங்கள்.",
+             "en": "No supported disease or pest was found. If symptoms continue, ask your agriculture officer."},
+    "unsupported": {"ta": "இந்தச் செடி, மாதிரிக்குத் தெரிந்த பயிர்களில் இல்லை. அதனால் நோய் கண்டறியப்படவில்லை.",
+                    "en": "This plant is not one of the crops the model knows, so no diagnosis was made."},
+}
+
+
+def spoken_summary(result: dict, language: str) -> dict:
+    """A short sentence to read the result aloud: Tamil with Tamil disease names, English for other languages
+    (the laptop voices only read text in the language they are given)."""
+    from src.library_curated import TA
+
+    lang = "ta" if language == "ta" else "en"
+    state, disease, pest = result["summary"]["state"], result["disease"], result["pest"]
+    if state in ADVISABLE_STATES:
+        found = disease if disease.get("state") == "disease_detected" else pest
+        name = (TA.get(found.get("label") or "") or (None,))[0] if lang == "ta" else None
+        conf = round(found.get("calibrated_confidence") or 0)
+        text = _SPOKEN["found"][lang].format(name=name or found.get("display_name"), conf=conf)
+    else:
+        key = {"uncertain": "uncertain", "unsupported_crop": "unsupported"}.get(state, "none")
+        text = _SPOKEN[key][lang]
+    return {"language": lang, "text": text}

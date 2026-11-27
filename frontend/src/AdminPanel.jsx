@@ -142,12 +142,13 @@ function ScanPhoto({ apiBase, token, id }) {
 }
 
 // Farmers' "Ask an expert" questions; the answer is saved as the scan's review comment and shows in their app
-function QuestionsSection({ questions, apiBase, token, onAnswer }) {
+function QuestionsSection({ questions, apiBase, token, onAnswer, classes }) {
   const [answers, setAnswers] = useState({});
+  const [labels, setLabels] = useState({});
   const [busy, setBusy] = useState(null);
   const send = async (id, decision) => {
     setBusy(id);
-    try { await onAnswer(id, decision, (answers[id] || '').trim()); } catch (e) { window.alert(e.message); } finally { setBusy(null); }
+    try { await onAnswer(id, decision, (answers[id] || '').trim(), decision === 'rejected' ? labels[id] || null : null); } catch (e) { window.alert(e.message); } finally { setBusy(null); }
   };
   return (
     <div className="card-section">
@@ -162,6 +163,12 @@ function QuestionsSection({ questions, apiBase, token, onAnswer }) {
             <div style={{ background: '#f8fafc', padding: 8, borderRadius: 8 }}>“{q.question}”</div>
             <textarea value={answers[q.id] || ''} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} maxLength={1000}
               placeholder="Your answer to the farmer (what it is, what to do)" rows={3} style={{ width: '100%', marginTop: 8, padding: 8 }} />
+            <label style={{ display: 'block', fontSize: 13, color: '#475569', marginTop: 6 }}>If the model was wrong, what is it really? (becomes training data)
+              <select value={labels[q.id] || ''} onChange={(e) => setLabels({ ...labels, [q.id]: e.target.value })} style={{ width: '100%', padding: 6, marginTop: 2 }}>
+                <option value="">— not sure / not listed —</option>
+                {classes.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+              </select>
+            </label>
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
               <button className="btn-primary" disabled={busy === q.id || !(answers[q.id] || '').trim()} onClick={() => send(q.id, 'approved')}>Answer · model was right</button>
               <button className="btn-secondary" disabled={busy === q.id || !(answers[q.id] || '').trim()} onClick={() => send(q.id, 'rejected')}>Answer · model was wrong</button>
@@ -217,14 +224,17 @@ export default function AdminPanel({ apiBase }) {
     if (!token) return;
     setLoading(true);
     try {
-      const [sessions, users, stats, pi, outbreaks, questions] = await Promise.all([
+      const [sessions, users, stats, pi, outbreaks, questions, library] = await Promise.all([
         api('/api/v1/admin/sessions'), api('/api/v1/admin/users'), api('/api/v1/admin/stats'),
         // The Pi is optional: its failure must not hide the laptop's own data
         api('/api/v1/admin/pi').catch((e) => ({ configured: true, ok: false, error: e.message })),
         api('/api/v1/admin/outbreaks').catch(() => null),
         api('/api/v1/scans?asked=true&review_status=pending&limit=100').catch(() => ({ scans: [] })),
+        api('/api/v1/library?language=en').catch(() => ({ entries: [] })),
       ]);
-      setData({ ...sessions, users: users.users, stats, pi, outbreaks, questions: questions.scans, loadedAt: new Date() });
+      const classes = library.entries.filter((e) => e.kind !== 'pest').map((e) => ({ key: e.key, name: e.name }))
+        .concat([{ key: 'Other_plant', name: 'Not a supported crop (other plant)' }]);
+      setData({ ...sessions, users: users.users, stats, pi, outbreaks, questions: questions.scans, classes, loadedAt: new Date() });
       setError(null);
     } catch (e) {
       if (e.status === 401 || e.status === 403) {
@@ -321,8 +331,8 @@ export default function AdminPanel({ apiBase }) {
       </div>
       {error && <p style={{ color: '#b91c1c' }}>{error}</p>}
 
-      <QuestionsSection questions={data?.questions || []} apiBase={apiBase} token={token}
-        onAnswer={async (id, decision, comment) => { await api(`/api/v1/scans/${id}/review`, { method: 'POST', body: JSON.stringify({ decision, comment }) }); await load(); }} />
+      <QuestionsSection questions={data?.questions || []} apiBase={apiBase} token={token} classes={data?.classes || []}
+        onAnswer={async (id, decision, comment, label) => { await api(`/api/v1/scans/${id}/review`, { method: 'POST', body: JSON.stringify({ decision, comment, correct_label: label }) }); await load(); }} />
 
       <OutbreakSection sources={[['Laptop', data?.outbreaks], ['Raspberry Pi', data?.pi?.ok ? data.pi.outbreaks : null]]} th={th} td={td} onExport={exportOutbreaks} />
 

@@ -36,10 +36,13 @@ enum ScanPhase {
 ///   cannot store the same photo twice.
 class ScanController extends ChangeNotifier {
   ScanController(
-      {required this.camera, required this.apiProvider, this.onUnauthorized, this.onSuccess, this.queue, this.onSavedOffline});
+      {required this.camera, required this.apiProvider, this.onUnauthorized, this.onSuccess, this.queue, this.onSavedOffline, this.language});
 
   final CameraBackend camera;
   final AgrobotApi Function() apiProvider;
+
+  /// Farmer's language: the server writes the spoken summary (and advice) in it.
+  final String Function()? language;
   final Future<void> Function(ApiException)? onUnauthorized;
   final Future<void> Function()? onSuccess;
 
@@ -230,6 +233,7 @@ class ScanController extends ChangeNotifier {
       final response = await apiProvider().analyze(
         bytes,
         extraImages: extraImages,
+        language: language?.call() ?? 'ta',
         clientRequestId: clientRequestId!,
         crop: crop,
         plot: plot,

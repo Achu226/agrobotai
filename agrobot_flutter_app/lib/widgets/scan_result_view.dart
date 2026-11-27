@@ -12,10 +12,15 @@ import '../state/session_state.dart';
 import 'advice_card.dart';
 import 'common.dart';
 import 'dosage_card.dart';
+import 'speak_button.dart';
+import '../services/voice.dart';
 
 /// Displays one stored scan exactly as the server recorded it.
 class ScanResultView extends StatefulWidget {
-  const ScanResultView({super.key, required this.scan, this.localImage, this.footer = const []});
+  const ScanResultView({super.key, required this.scan, this.localImage, this.footer = const [], this.fresh = false});
+
+  /// A result that just arrived on the scan screen: read aloud automatically if the farmer switched that on.
+  final bool fresh;
 
   final ScanRecord scan;
 
@@ -38,6 +43,18 @@ class _ScanResultViewState extends State<ScanResultView> {
     if (widget.localImage == null && widget.scan.hasImage) {
       _remoteImage = context.read<SessionState>().api.scanImage(widget.scan.id);
     }
+    final spoken = _spoken;
+    final session = context.read<SessionState>();
+    if (widget.fresh && session.autoSpeak && spoken != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => VoiceController.shared.toggle('result-${widget.scan.id}', spoken.$1, session, language: spoken.$2).ignore());
+    }
+  }
+
+  /// (text, language) the server wrote for reading this result aloud; null for older scans.
+  (String, String)? get _spoken {
+    final s = widget.scan.result?.raw['spoken'];
+    return s is Map && s['text'] is String ? (s['text'] as String, '${s['language']}') : null;
   }
 
   Future<void> _shareReport() async {
@@ -160,6 +177,20 @@ class _ScanResultViewState extends State<ScanResultView> {
       _image(),
       const SizedBox(height: 8),
       MessagePanel(icon: icon, title: r.summaryMessage, color: color),
+      if (_spoken != null)
+        Row(children: [
+          SpeakButton(id: 'result-${scan.id}', text: _spoken!.$1, language: _spoken!.$2, label: context.tr('Listen to the result')),
+          const Spacer(),
+          if (widget.fresh)
+            Flexible(
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Flexible(child: Text(context.tr('Always read aloud'), textAlign: TextAlign.end, style: const TextStyle(fontSize: 12))),
+                Switch(
+                    value: context.watch<SessionState>().autoSpeak,
+                    onChanged: (v) => context.read<SessionState>().setAutoSpeak(v)),
+              ]),
+            ),
+        ]),
       const SizedBox(height: 12),
       SectionCard(title: 'Disease (leaf classifier)', icon: Icons.local_florist, children: [
         InfoRow('State', d.state.replaceAll('_', ' ')),

@@ -162,7 +162,12 @@ def _migration_5(conn: sqlite3.Connection):
     conn.execute("ALTER TABLE scans ADD COLUMN asked_at TEXT")
 
 
-MIGRATIONS = [_migration_1, _migration_2, _migration_3, _migration_4, _migration_5]
+def _migration_6(conn: sqlite3.Connection):
+    # The expert's correct disease class when the model was wrong (training data for the next model)
+    conn.execute("ALTER TABLE scans ADD COLUMN correct_label TEXT")
+
+
+MIGRATIONS = [_migration_1, _migration_2, _migration_3, _migration_4, _migration_5, _migration_6]
 
 
 def migrate():
@@ -339,7 +344,7 @@ SCAN_LIST_COLUMNS = """s.id, s.uuid, s.user_id, u.username, u.full_name, s.sourc
     s.crop_selected, s.crop_reported, s.inference_status, s.summary_state, s.disease_label, s.disease_state,
     s.disease_confidence, s.pest_label, s.pest_state, s.pest_confidence, s.health_index, s.severity_pct,
     s.model_versions, s.error, s.review_status, s.reviewed_by, r.username AS reviewer_username,
-    s.reviewed_at, s.review_comment, s.plot, s.question, s.asked_at, s.image_path IS NOT NULL AS has_image"""
+    s.reviewed_at, s.review_comment, s.plot, s.question, s.asked_at, s.correct_label, s.image_path IS NOT NULL AS has_image"""
 
 
 def _scan_dict(row, include_result: bool = False) -> dict:
@@ -463,14 +468,15 @@ def delete_scan(scan_id: int) -> str | None | bool:
         return row["image_path"]
 
 
-def review_scan(scan_id: int, admin_id: int, decision: str, comment: str) -> dict | None:
+def review_scan(scan_id: int, admin_id: int, decision: str, comment: str, correct_label: str | None = None) -> dict | None:
     if decision not in ("approved", "rejected"):
         raise ValueError("decision must be 'approved' or 'rejected'")
+    migrate()
     with connect() as conn:
         cur = conn.execute(
-            """UPDATE scans SET review_status = ?, reviewed_by = ?, reviewed_at = ?, review_comment = ?
+            """UPDATE scans SET review_status = ?, reviewed_by = ?, reviewed_at = ?, review_comment = ?, correct_label = ?
                WHERE id = ? AND inference_status != 'failed'""",
-            (decision, admin_id, now_iso(), comment.strip(), scan_id),
+            (decision, admin_id, now_iso(), comment.strip(), correct_label if decision == "rejected" else None, scan_id),
         )
         if cur.rowcount == 0:
             return None

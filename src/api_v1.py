@@ -52,6 +52,7 @@ class AskIn(BaseModel):
 class ReviewIn(BaseModel):
     decision: str = Field(..., pattern="^(approved|rejected)$")
     comment: str = Field("", max_length=1000)
+    correct_label: str | None = Field(None, max_length=80)  # for "rejected": the disease class it really is
 
 
 # Physically possible ranges; a reading outside them means a wiring/sensor fault, so it is refused
@@ -532,7 +533,9 @@ def ask_expert(scan_id: int, body: AskIn, user: dict = Depends(auth.current_user
 
 @router.post("/api/v1/scans/{scan_id}/review")
 def review(scan_id: int, body: ReviewIn, admin: dict = Depends(auth.require_admin)):
-    updated = store.review_scan(scan_id, admin["id"], body.decision, body.comment)
+    if body.correct_label is not None and body.correct_label not in config.DISEASE_CLASSES.values():
+        raise HTTPException(status_code=422, detail=f"Unknown disease class: {body.correct_label}")
+    updated = store.review_scan(scan_id, admin["id"], body.decision, body.comment, body.correct_label)
     if not updated:
         raise HTTPException(status_code=404, detail="Scan not found or it is a failed attempt.")
     return {"scan": updated}
