@@ -65,7 +65,7 @@
   "source_file": "disease_model.pt",
   "source_sha256": "252d3db9941ca753452ad6eb327e3983958f066e79b2980fc2d5b8ab9cf64970",
   "onnx_sha256": "d4f57a29e7257e27a6cd0bece7989ed6944c89a4b08d06b77a82d7684cf45ef7",
-  "exported_at": "2026-11-10T11:55:05",
+  "exported_at": "2026-11-28T15:55:47",
   "verified": {
     "photos": 24,
     "top1_agreement": "48/48",

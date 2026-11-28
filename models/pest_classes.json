@@ -2,25 +2,26 @@
   "classes": [
     "aphids",
     "armyworm",
+    "beet_armyworm",
     "beetle",
     "bollworm",
+    "brown_planthopper",
+    "fruit_borer",
     "grasshopper",
+    "green_leafhopper",
+    "green_peach_aphid",
+    "melon_fruit_fly",
     "mites",
     "mosquito",
+    "no_pest",
+    "rice_bug",
+    "rice_leaf_folder",
     "sawfly",
+    "spider_mite",
     "stem_borer",
-    "no_pest"
-  ],
-  "class_to_idx": {
-    "aphids": 0,
-    "armyworm": 1,
-    "beetle": 2,
-    "bollworm": 3,
-    "grasshopper": 4,
-    "mites": 5,
-    "mosquito": 6,
-    "sawfly": 7,
-    "stem_borer": 8,
-    "no_pest": 9
-  }
+    "thrips",
+    "tobacco_cutworm",
+    "whitefly",
+    "whorl_maggot"
+  ]
 }

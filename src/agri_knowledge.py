@@ -314,6 +314,75 @@ PEST_FACTS: dict[str, list[str]] = {
 }
 
 
+PEST_FACTS.update({
+    "beet_armyworm": [
+        "Green-brown caterpillars (Spodoptera exigua) that eat leaves in groups, leaving papery windows, then holes.",
+        "Hand-pick egg masses and young larvae; pheromone traps for monitoring; plough after harvest to expose pupae.",
+        "Bt or NPV biopesticides on young larvae; insecticides as per label and local officer if severe.",
+    ],
+    "tobacco_cutworm": [
+        "Caterpillars (Spodoptera litura) that feed at night on leaves and fruits; young larvae feed in groups.",
+        "Collect and destroy egg masses and leaves with young larvae; pheromone traps; castor as a trap crop.",
+        "NPV or Bt on young larvae; insecticides as per label and local officer when damage is high.",
+    ],
+    "brown_planthopper": [
+        "Small brown hoppers at the base of rice plants suck sap; plants dry in round patches (hopper burn).",
+        "Avoid too much nitrogen; drain the field for a few days; leave 30 cm alleys every 2-3 m for air and light.",
+        "Do not spray synthetic pyrethroids (they make hoppers multiply); if many hoppers per hill, insecticide as per label at the plant base.",
+    ],
+    "green_leafhopper": [
+        "Green hoppers on rice leaves suck sap and spread the tungro virus (yellow-orange, stunted plants).",
+        "Light traps for monitoring; remove weeds and volunteer rice; grow resistant varieties.",
+        "Insecticide as per label and local officer only if hoppers are many or tungro is seen nearby.",
+    ],
+    "rice_leaf_folder": [
+        "Larvae fold rice leaves lengthwise and scrape the green inside, leaving white streaks.",
+        "Avoid excess nitrogen; remove grassy weeds on bunds; release Trichogramma egg-parasitoid cards.",
+        "Insecticide as per label only if many fresh folded leaves are seen at tillering or booting.",
+    ],
+    "rice_bug": [
+        "Slender green-brown bugs with a bad smell suck milky rice grains, which become empty or spotted.",
+        "Remove grassy weeds around the field; check the crop in the early morning at flowering and milk stage.",
+        "Insecticide as per label at flowering or milk stage only if bugs are many; spray in the morning or evening.",
+    ],
+    "whorl_maggot": [
+        "Maggots feed inside the young rolled rice leaf; opened leaves show yellow-white patches and torn edges.",
+        "Usually minor: plants recover after tillering. Drain the field for a few days; avoid crowded young plants.",
+        "Insecticide as per label only if damage is severe in the first 30 days.",
+    ],
+    "fruit_borer": [
+        "Caterpillars (Helicoverpa armigera) bore round holes into tomato fruits and buds.",
+        "Pick and destroy bored fruits; pheromone traps; marigold as a trap crop; bird perches in the field.",
+        "NPV or Bt on young larvae; insecticides as per label and local officer when traps show many moths.",
+    ],
+    "green_peach_aphid": [
+        "Small green aphids (Myzus persicae) on young leaves and shoots; leaves curl; they spread viruses.",
+        "Water jets, neem oil or insecticidal soap; yellow sticky traps; protect ladybird beetles.",
+        "If severe, an insecticide for aphids as per label and local officer.",
+    ],
+    "melon_fruit_fly": [
+        "Flies lay eggs in gourd and melon fruits; maggots rot the fruit from inside; fruits drop.",
+        "Collect and bury fallen and damaged fruits deep; fruit-fly pheromone (cue-lure) traps; bag young fruits.",
+        "Poison bait sprays as per label and local officer; ploughing exposes the pupae in the soil.",
+    ],
+    "spider_mite": [
+        "Tiny two-spotted mites under leaves; fine webbing and yellow speckles; worse in hot, dry weather.",
+        "Spray water and neem oil on leaf undersides; remove badly affected leaves.",
+        "If severe, a miticide (acaricide) as per label; avoid broad-spectrum insecticides that kill mite predators.",
+    ],
+    "thrips": [
+        "Very small slender insects that scrape leaves and flowers; silvery streaks, curled leaves; they spread tospoviruses.",
+        "Blue sticky traps; remove weeds; overhead water spray reduces numbers; neem-based sprays.",
+        "Insecticide as per label and local officer if numbers are high; rotate chemical groups.",
+    ],
+    "whitefly": [
+        "Tiny white flies under leaves suck sap and spread leaf-curl viruses; leaves get sticky and black (sooty mould).",
+        "Yellow sticky traps; remove virus-affected plants early; neem oil sprays on leaf undersides.",
+        "Insecticide as per label and local officer if numbers are high; rotate chemical groups.",
+    ],
+})
+
+
 def facts_for(disease_label: str | None, pest_label: str | None) -> dict[str, list[str]]:
     out = {}
     if disease_label and disease_label in DISEASE_FACTS:

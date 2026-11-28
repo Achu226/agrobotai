@@ -100,7 +100,7 @@ CRI_THRESHOLDS = {
     "moderate": 0.65,
 }
 
-PEST_CLASSES = {
+_BASE_PEST_CLASSES = {
     0: "aphids",
     1: "armyworm",
     2: "beetle",
@@ -125,6 +125,19 @@ PEST_DISPLAY_NAMES = {
     "sawfly": "Sawfly",
     "stem_borer": "Stem Borer",
     "no_pest": "No pest",
+    "beet_armyworm": "Beet Armyworm",
+    "tobacco_cutworm": "Tobacco Cutworm (Spodoptera)",
+    "brown_planthopper": "Brown Planthopper",
+    "green_leafhopper": "Green Leafhopper",
+    "rice_leaf_folder": "Rice Leaf Folder",
+    "rice_bug": "Rice Earhead Bug",
+    "whorl_maggot": "Rice Whorl Maggot",
+    "fruit_borer": "Fruit Borer (Helicoverpa)",
+    "green_peach_aphid": "Green Peach Aphid",
+    "melon_fruit_fly": "Melon Fruit Fly",
+    "spider_mite": "Two-spotted Spider Mite",
+    "thrips": "Thrips",
+    "whitefly": "Whitefly",
 }
 
 PEST_SEVERITY = {
@@ -138,7 +151,35 @@ PEST_SEVERITY = {
     "sawfly": 0.70,
     "stem_borer": 0.90,
     "no_pest": 0.0,
+    "beet_armyworm": 0.85,
+    "tobacco_cutworm": 0.90,
+    "brown_planthopper": 0.95,
+    "green_leafhopper": 0.75,
+    "rice_leaf_folder": 0.75,
+    "rice_bug": 0.80,
+    "whorl_maggot": 0.60,
+    "fruit_borer": 0.85,
+    "green_peach_aphid": 0.70,
+    "melon_fruit_fly": 0.80,
+    "spider_mite": 0.75,
+    "thrips": 0.75,
+    "whitefly": 0.80,
 }
+
+
+def _deployed_pest_classes() -> dict[int, str]:
+    """Class order of the deployed pest model, from models/pest_classes.json (written with the model);
+    the original 10 classes when the file is missing or names a pest the app has no text for."""
+    import json
+
+    try:
+        names = json.loads((MODELS_DIR / "pest_classes.json").read_text(encoding="utf-8"))["classes"]
+    except (OSError, ValueError, KeyError):
+        return _BASE_PEST_CLASSES
+    return dict(enumerate(names)) if "no_pest" in names and set(names) <= set(PEST_DISPLAY_NAMES) else _BASE_PEST_CLASSES
+
+
+PEST_CLASSES = _deployed_pest_classes()
 
 _BASE_DISEASE_CLASSES = [
     "Pepper__bell___Bacterial_spot", "Pepper__bell___healthy", "Potato___Early_blight", "Potato___Late_blight",

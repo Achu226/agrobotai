@@ -49,7 +49,7 @@ working when the mobile signal does not. It is **honest when unsure** — below 
 
 ### 🔬 Diagnose
 - **48 diseases, 16 crops** — tomato, potato, pepper, rice, banana, maize, grape, apple, orange and more
-- **9 insect pests** + "no pest" (pest model trained separately)
+- **22 insect pests** + "no pest", incl. rice pests (brown planthopper, leaf folder, rice bug…) and tomato pests
 - **Calibrated confidence** and a "not a supported crop" answer — never a forced guess
 - **Plant name only when sure** (≥ 90 % for that crop) · **3-photo scan** of one plant for a steadier answer
 - **AI focus heatmap** (Grad-CAM) and **affected-area %**
@@ -145,7 +145,7 @@ Measured on **held-out photos the models never saw in training** (duplicates kep
 |---|---|
 | Lab photos — tomato, potato, pepper | **99.71%** |
 | Rice, banana and 11 more crops | **98.28%** |
-| Pest model (9 pests + no pest) | **99.78%**, 0 false alarms on 534 pest-free leaves |
+| Pest model (22 pests + no pest) | **96.7%** exact pest · pest found in 97.9% of field rice/tomato pest photos · 0 false alarms on 372 pest-free leaves |
 | Outdoor field photos (PlantDoc), full app | 60% correct · 25% "not sure" · 13% wrong |
 
 > [!NOTE]
@@ -178,8 +178,10 @@ From the [latest release](https://github.com/Achu226/agrobotai/releases/latest) 
 </details>
 
 > [!IMPORTANT]
-> The **pest model is not published**: the licence of its training photos is not confirmed. Without it the app says
-> "pest model unavailable" and everything else works. Train your own with `run_training.py`.
+> The release has the **open pest model** (`pest_model_open.pt`, 14 rice and tomato pests + no pest), trained only on
+> CC BY 4.0 photos (Mendeley 10.17632/y5hwbhrn5m.3 and 10.17632/s62zm6djd2.1): rename it to `pest_model.pt` and its
+> `pest_classes_open.json` to `pest_classes.json`. The 22-pest model the app runs also uses photos whose licence is not
+> confirmed, so it is not published. Rebuild the open data with `scripts/build_open_pest_dataset.py`.
 
 ## 🗂️ Project structure
 

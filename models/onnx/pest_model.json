@@ -4,14 +4,27 @@
   "classes": [
     "aphids",
     "armyworm",
+    "beet_armyworm",
     "beetle",
     "bollworm",
+    "brown_planthopper",
+    "fruit_borer",
     "grasshopper",
+    "green_leafhopper",
+    "green_peach_aphid",
+    "melon_fruit_fly",
     "mites",
     "mosquito",
+    "no_pest",
+    "rice_bug",
+    "rice_leaf_folder",
     "sawfly",
+    "spider_mite",
     "stem_borer",
-    "no_pest"
+    "thrips",
+    "tobacco_cutworm",
+    "whitefly",
+    "whorl_maggot"
   ],
   "input": {
     "shape": [
@@ -23,14 +36,14 @@
     "layout": "NCHW",
     "range": "0-1 then ImageNet mean/std"
   },
-  "val_accuracy": 100.0,
+  "val_accuracy": 96.69694467382328,
   "source_file": "pest_model.pt",
-  "source_sha256": "99daaa99a320d615f7ab0b7361108b14883e867b07efdb632c5bad446a05ce96",
-  "onnx_sha256": "6ea10d35177ccf69a2f232099595a6bebb86612f2a009a1f79aff08ac5307240",
-  "exported_at": "2026-11-01T17:03:21",
+  "source_sha256": "676db954ad055112deb46084cecde57ee911f918c5e02fee47e4a4ef5c52419e",
+  "onnx_sha256": "98e0cc0cd86909806f48fd083d076a3a3575c3d8d74796659cb034b4e5aa1a60",
+  "exported_at": "2026-11-28T15:56:13",
   "verified": {
     "photos": 24,
     "top1_agreement": "48/48",
-    "max_prob_diff": 3.5762786865234375e-07
+    "max_prob_diff": 2.980232238769531e-07
   }
 }

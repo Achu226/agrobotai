@@ -58,3 +58,25 @@ def test_washed_out_photo_gets_no_confident_diagnosis():
         assert d["state"] == "uncertain" and any("too bright" in r for r in d["uncertainty_reasons"])
     else:
         assert res.status_code == 422
+
+
+def test_slightly_soft_photo_checks_pests_but_gives_no_leaf_diagnosis(monkeypatch):
+    from src import inference_service
+
+    real = inference_service.check_image_quality
+
+    def soft(img, sharp=10.0):
+        q = real(img)
+        return q | {"ok": False, "issues": [{"code": "blurry", "message": "Photo is blurry."}],
+                    "metrics": q["metrics"] | {"sharpness": sharp}}
+
+    _install_both()
+    phone = TestClient(server.app, client=LAN_PHONE)
+    me, _ = _register(phone, username="soft_photo")
+    files = {"file": ("a.jpg", jpeg_bytes(leaf_image(1)), "image/jpeg")}
+    monkeypatch.setattr(inference_service, "check_image_quality", soft)
+    d = phone.post("/api/v1/analyze", headers=me, files=files, data={"include_advice": "false"}).json()["scan"]["result"]["disease"]
+    assert d["state"] == "uncertain" and any("slightly blurry" in r for r in d["uncertainty_reasons"])
+    monkeypatch.setattr(inference_service, "check_image_quality", lambda img: soft(img, sharp=2.0))
+    files = {"file": ("b.jpg", jpeg_bytes(leaf_image(2)), "image/jpeg")}
+    assert phone.post("/api/v1/analyze", headers=me, files=files, data={"include_advice": "false"}).status_code == 422

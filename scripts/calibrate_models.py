@@ -37,6 +37,8 @@ def split_files(task: str, split: str, classes: dict) -> list[tuple[Path, int]]:
     roots = [ROOT / "data" / task / split]
     if task == "disease":  # added crops (scripts/build_extended_dataset.py) and garden plants (build_garden_dataset.py)
         roots += [ROOT / "data" / "disease_ext" / split, ROOT / "data" / "disease_garden" / split]
+    if task == "pest":  # openly licensed rice and tomato pests (scripts/build_open_pest_dataset.py)
+        roots += [ROOT / "data" / "pest_open" / split]
     out = []
     for root in roots:
         for class_dir in sorted(root.iterdir()) if root.is_dir() else []:

@@ -450,6 +450,9 @@ DOSAGE_TABLE_FOR_LABEL = {
     "Tomato_Spider_mites_Two_spotted_spider_mite": "mites",
     "aphids": "aphids", "armyworm": "armyworm", "bollworm": "bollworm", "mites": "mites",
     "beetle": "beetle", "stem_borer": "stem_borer",
+    # New pests that share a treatment group with a pest already in the dosage table
+    "green_peach_aphid": "aphids", "spider_mite": "mites", "fruit_borer": "bollworm",
+    "beet_armyworm": "armyworm", "tobacco_cutworm": "armyworm",
 }
 
 

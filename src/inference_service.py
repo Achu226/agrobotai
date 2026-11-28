@@ -86,8 +86,17 @@ def decode_image(data: bytes) -> np.ndarray:
         raise InferenceError(400, "invalid_image", "The file is not a readable image (corrupted or not an image).")
 
 
-def validate_quality(image_rgb: np.ndarray) -> dict:
+# A photo softer than the leaf limit but above this is still analysed: insects stay recognisable (the pest model
+# found 97.9% of field pest photos, 12% of which are this soft), but no leaf-disease diagnosis is given.
+SOFT_SHARPNESS_FLOOR = 5.0
+
+
+def validate_quality(image_rgb: np.ndarray, allow_soft: bool = False) -> dict:
     quality = check_image_quality(image_rgb)
+    soft = (allow_soft and quality["issues"] and all(i["code"] == "blurry" for i in quality["issues"])
+            and quality["metrics"]["sharpness"] >= SOFT_SHARPNESS_FLOOR)
+    if soft:
+        return quality | {"soft": True}
     if not quality["ok"]:
         raise InferenceError(422, "poor_image_quality", " ".join(i["message"] for i in quality["issues"]),
                              {"quality": {k: quality[k] for k in ("issues", "metrics")}})
@@ -323,7 +332,7 @@ def analyze(image_rgb: np.ndarray, crop: str | None = None, include_advice: bool
         raise InferenceError(503, "models_unavailable", "Neither the disease nor the pest model is loaded.",
                              {"disease_error": model_registry.get("disease")["error"],
                               "pest_error": model_registry.get("pest")["error"]})
-    quality = validate_quality(image_rgb)
+    quality = validate_quality(image_rgb, allow_soft=True)
 
     started = time.perf_counter()
     crop_arg = crop if crop and crop in CROPS else "Auto-Detect"
@@ -352,6 +361,9 @@ def analyze(image_rgb: np.ndarray, crop: str | None = None, include_advice: bool
     if insect_photo and disease["state"] in ("disease_detected", "no_disease_detected", "uncertain"):
         disease.update(state="uncertain", message=UNCERTAIN_MESSAGE, uncertainty_reasons=disease.get("uncertainty_reasons", []) + [
             "the photo appears to show an insect rather than a leaf close-up; the disease model was trained on leaf close-ups"])
+    if quality.get("soft") and disease["state"] in ("disease_detected", "no_disease_detected"):
+        disease.update(state="uncertain", message=UNCERTAIN_MESSAGE, uncertainty_reasons=disease.get("uncertainty_reasons", []) + [
+            "the photo is slightly blurry, which can hide leaf spots; retake with the leaf in focus for a disease diagnosis"])
     blown = float(((image_rgb.max(axis=2) >= 254) & (image_rgb.min(axis=2) < 250)).mean())
     if blown > OVEREXPOSED_LIMIT and disease["state"] in ("disease_detected", "no_disease_detected"):
         disease.update(state="uncertain", message=UNCERTAIN_MESSAGE, uncertainty_reasons=disease.get("uncertainty_reasons", []) + [
