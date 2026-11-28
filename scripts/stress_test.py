@@ -134,7 +134,17 @@ def main(base: str, phones: int, per_phone: int) -> int:
             if isinstance(detail, dict)
             else str(detail)[:80]
         )
-        check(400 <= code < 500, f"bad photo: {what}", f"HTTP {code} {msg}")
+        # Refused, or accepted but answered "not sure": never a confident diagnosis of an unusable photo
+        state = (
+            (body.get("scan") or {}).get("result", {}).get("summary", {}).get("state")
+            if code == 200
+            else None
+        )
+        check(
+            400 <= code < 500 or state == "uncertain",
+            f"bad photo: {what}",
+            f"HTTP {code} {msg or state}",
+        )
 
     # 3. retry with the same request id
     rid = "stress-" + secrets.token_hex(6)
