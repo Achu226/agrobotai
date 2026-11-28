@@ -131,16 +131,29 @@ def test_soil_card_reader_returns_only_checked_numbers(phone, monkeypatch):
     class Res:
         status_code = 200
 
-        def json(self):
-            return {"message": {"content": '{"is_soil_card": true, "soil_test": {"n": 245, "p": "18.5", "k": 99999, "ph": 7.4},'
-                                           ' "recommended": {"n": 50, "p2o5": 25, "k2o": 9999, "per": "acre"}}'}}
+        def __init__(self, content):
+            self.content = content
 
-    sent = {}
-    monkeypatch.setattr("httpx.post", lambda url, **kw: sent.update(kw) or Res())
+        def json(self):
+            return {"message": {"content": self.content}}
+
+    card = '{"is_soil_card": true, "recommended": {"n": 50, "p2o5": 25, "k2o": 9999, "per": "acre"}}'
+    seen = {"what": '"A Soil Health Card from the Government of India"'}
+    asked = []
+
+    def fake_post(url, **kw):
+        prompt = kw["json"]["messages"][0]["content"]
+        asked.append(prompt)
+        assert kw["json"]["messages"][0]["images"] and kw["json"]["format"] == "json"
+        return Res('{"what": ' + seen["what"] + ', "heading": ""}' if prompt == soil_card.CHECK_PROMPT else card)
+
+    monkeypatch.setattr("httpx.post", fake_post)
     me, _ = _register(phone, username="soil_card_farmer")
     files = {"file": ("card.jpg", jpeg_bytes(leaf_image(1)), "image/jpeg")}
     body = phone.post("/api/v1/soil-card", headers=me, files=files).json()
-    assert "soil_test" not in body  # misread in testing, so never returned
     assert body["recommended"] == {"n": 50, "p2o5": 25, "k2o": None, "per": "acre"}  # 9999 is out of range
-    assert sent["json"]["messages"][0]["images"] and sent["json"]["format"] == "json"
-    assert soil_card.PROMPT in sent["json"]["messages"][0]["content"]
+    assert asked == [soil_card.CHECK_PROMPT, soil_card.PROMPT]
+    seen["what"] = '"An electricity bill"'  # not a soil card: no numbers are read at all
+    asked.clear()
+    body = phone.post("/api/v1/soil-card", headers=me, files=files).json()
+    assert body["is_soil_card"] is False and body["recommended"]["n"] is None and asked == [soil_card.CHECK_PROMPT]

@@ -23,6 +23,13 @@ PROMPT = (
     '"k2o": recommended K2O dose, "per": "acre" or "hectare"}, "crop": crop name if printed}\n'
     "Use null for anything not printed or not readable. Never guess or calculate a value."
 )
+TITLE_WORDS = ("soil", "மண்", "मृदा", "मिट्टी")
+NOT_A_CARD = {"is_soil_card": False, "recommended": {"n": None, "p2o5": None, "k2o": None, "per": None}}
+# Asked first, without saying what the photo should be: gemma3 invented a soil card with numbers for a leaf,
+# an electricity bill and blank paper when the question itself said "this is a Soil Health Card".
+CHECK_PROMPT = ('What does this image show? Reply with JSON: {"what": one short sentence, '
+                '"heading": the largest printed heading copied exactly, or "" if there is no printed text}')
+
 RANGES = {
     "n": (0, 2000),
     "p": (0, 500),
@@ -60,35 +67,15 @@ def clean(raw: dict) -> dict:
     }
 
 
-def read(image_rgb) -> dict:
-    """Image (numpy RGB) -> cleaned card values + the model name. Raises AdvisorUnavailable when Ollama is off."""
+def _ask(prompt: str, jpeg_b64: str, model: str) -> dict:
     import httpx
-    from PIL import Image
 
-    img = Image.fromarray(image_rgb)
-    img.thumbnail((1600, 1600))
-    buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=90)
-    model = config.ADVISOR_MODEL or "gemma3:4b"
     try:
-        res = httpx.post(
-            f"{_ollama_url()}/api/chat",
-            timeout=httpx.Timeout(180, connect=3),
-            json={
-                "model": model,
-                "stream": False,
-                "format": "json",
-                "keep_alive": "24h",
-                "options": {"temperature": 0, "num_ctx": 4096},
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": PROMPT,
-                        "images": [base64.b64encode(buf.getvalue()).decode()],
-                    }
-                ],
-            },
-        )
+        res = httpx.post(f"{_ollama_url()}/api/chat", timeout=httpx.Timeout(180, connect=3), json={
+            "model": model, "stream": False, "format": "json", "keep_alive": "24h",
+            "options": {"temperature": 0, "num_ctx": 4096},
+            "messages": [{"role": "user", "content": prompt, "images": [jpeg_b64]}],
+        })
     except httpx.HTTPError as exc:
         raise AdvisorUnavailable(f"Local AI (Ollama) is not reachable: {exc}") from exc
     if res.status_code >= 400:
@@ -96,8 +83,25 @@ def read(image_rgb) -> dict:
     try:
         raw = json.loads((res.json().get("message") or {}).get("content") or "{}")
     except ValueError:
-        raw = {}
-    return clean(raw if isinstance(raw, dict) else {}) | {"model": model}
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def read(image_rgb) -> dict:
+    """Image (numpy RGB) -> cleaned card values + the model name. Raises AdvisorUnavailable when Ollama is off."""
+    from PIL import Image
+
+    img = Image.fromarray(image_rgb)
+    img.thumbnail((1600, 1600))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=90)
+    jpeg = base64.b64encode(buf.getvalue()).decode()
+    model = config.ADVISOR_MODEL or "gemma3:4b"
+    seen = _ask(CHECK_PROMPT, jpeg, model)
+    heading = f"{seen.get('heading') or ''} {seen.get('what') or ''}".casefold()
+    if not any(w in heading for w in TITLE_WORDS):
+        return NOT_A_CARD | {"crop": None, "model": model, "seen": str(seen.get("what") or "")[:200]}
+    return clean(_ask(PROMPT, jpeg, model)) | {"model": model}
 
 
 if __name__ == "__main__":
