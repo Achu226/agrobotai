@@ -239,6 +239,9 @@ class AgrobotApi {
 
   Future<Uint8List> reportPdf(int id) => _getBytes('/api/v1/scans/$id/report.pdf');
 
+  /// Season report of one plot: money, diary and dated scan photos (for the bank or a crop-insurance claim).
+  Future<Uint8List> seasonReport(String plot) => _getBytes('/api/v1/plots/report.pdf?plot=${Uri.encodeQueryComponent(plot)}');
+
   /// Advice card for a scan in [language]; the server caches one card per language.
   Future<Map<String, dynamic>> scanAdvice(int id, {required String language, bool refresh = false}) async {
     final advice =

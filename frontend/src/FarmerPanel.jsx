@@ -323,7 +323,7 @@ function ProfitBook({ api, download }) {
         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}>
           <thead><tr>{['Plot', 'Spent', 'Earned', 'Profit'].map((h) => <th key={h} style={{ textAlign: 'left', padding: 6, borderBottom: '2px solid #e2e8f0' }}>{h}</th>)}</tr></thead>
           <tbody>
-            {Object.entries(rows).map(([plot, r]) => <tr key={plot}><td style={{ padding: 6 }}>{plot}</td><td style={{ padding: 6 }}>{rs(r.spent)}</td><td style={{ padding: 6 }}>{rs(r.earned)}</td>{profitCell(r)}</tr>)}
+            {Object.entries(rows).map(([plot, r]) => <tr key={plot}><td style={{ padding: 6 }}>{plot} <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} title="Season report for the bank or a crop-insurance claim" onClick={() => download(`/api/v1/plots/report.pdf?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_season.pdf`)}><Download size={12} /> PDF</button></td><td style={{ padding: 6 }}>{rs(r.spent)}</td><td style={{ padding: 6 }}>{rs(r.earned)}</td>{profitCell(r)}</tr>)}
             {Object.keys(rows).length > 1 && <tr style={{ borderTop: '2px solid #e2e8f0' }}><td style={{ padding: 6 }}><b>All plots</b></td><td style={{ padding: 6 }}>{rs(total.spent)}</td><td style={{ padding: 6 }}>{rs(total.earned)}</td>{profitCell(total)}</tr>}
           </tbody>
         </table>

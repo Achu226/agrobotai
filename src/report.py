@@ -268,3 +268,79 @@ def build_scan_pdf(scan: dict, image_path: str | None = None) -> bytes:
         "Confirm with an agricultural expert before applying chemicals.", styles["Italic"])]
     doc.build(story)
     return buffer.getvalue()
+
+
+def build_season_pdf(user: dict, plot: str, entries: list[dict], scans: list[dict], since: str | None = None,
+                     until: str | None = None) -> bytes:
+    """Season record for one plot: money in and out, every diary entry and every dated scan with its photo.
+    For the bank, a loan or a crop-insurance claim. Only what the farmer recorded and the models reported."""
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.units import cm
+    from reportlab.platypus import Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    def esc(v) -> str:
+        return "" if v is None else str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    st = getSampleStyleSheet()
+    buf = BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, pageCompression=0, title=f"AGROBOTAI season report - {plot}",
+                            leftMargin=1.5 * cm, rightMargin=1.5 * cm, topMargin=1.5 * cm, bottomMargin=1.5 * cm)
+
+    def cell(c, bold=False):
+        if hasattr(c, "wrap"):  # an image or other flowable
+            return c
+        return Paragraph(f"<b>{esc(c)}</b>" if bold else esc(c), st["BodyText"])
+
+    def grid(rows, widths, header=True):
+        t = Table([[cell(c, header and i == 0) for c in row] for i, row in enumerate(rows)], colWidths=widths,
+                  repeatRows=1 if header else 0)
+        style = [("GRID", (0, 0), (-1, -1), 0.4, colors.grey), ("VALIGN", (0, 0), (-1, -1), "TOP")]
+        if header:
+            style.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#ecfdf5")))
+        t.setStyle(TableStyle(style))
+        return t
+
+    spent = sum(e["cost"] or 0 for e in entries if e["kind"] != "sale")
+    earned = sum(e["cost"] or 0 for e in entries if e["kind"] == "sale")
+    by_kind: dict[str, float] = {}
+    for e in entries:
+        if e["kind"] != "sale" and e["cost"]:
+            by_kind[e["kind"]] = by_kind.get(e["kind"], 0) + e["cost"]
+    story = [Paragraph(f"AGROBOTAI season report: {esc(plot)}", st["Title"]), grid([
+        ["Farmer", user.get("full_name") or user.get("username")], ["Village / place", user.get("location") or "Not given"],
+        ["Farm", user.get("farm_name") or "Not given"], ["Plot", plot], ["Period", f"{since or 'start'} to {until or 'today'}"],
+        ["Generated", datetime.now().astimezone().isoformat(timespec="minutes")],
+    ], [4.5 * cm, 13.5 * cm], header=False), Spacer(1, 10), Paragraph("Money", st["Heading2"]),
+        grid([["Spent (Rs)", "Earned (Rs)", "Profit (Rs)"], [f"{spent:,.0f}", f"{earned:,.0f}", f"{earned - spent:,.0f}"]], [6 * cm] * 3)]
+    if by_kind:
+        rows = [["Where the money went", "Rs"]] + [[k, f"{v:,.0f}"] for k, v in sorted(by_kind.items(), key=lambda kv: -kv[1])]
+        story += [Spacer(1, 4), grid(rows, [9 * cm, 9 * cm])]
+    story.append(Paragraph(f"Farm diary ({len(entries)} entries)", st["Heading2"]))
+    if entries:
+        rows = [["Date", "Work", "Product / qty", "Rs", "Note"]]
+        for e in sorted(entries, key=lambda e: e["done_on"]):
+            rows.append([e["done_on"], e["kind"], " ".join(x for x in (e.get("product"), e.get("quantity")) if x),
+                         "" if e["cost"] is None else f"{e['cost']:,.0f}", e.get("note") or ""])
+        story.append(grid(rows, [2.4 * cm, 2.4 * cm, 4 * cm, 2 * cm, 7.2 * cm]))
+    else:
+        story.append(Paragraph("No diary entries.", st["BodyText"]))
+    story.append(Paragraph(f"Leaf scans ({len(scans)}), with the photo taken", st["Heading2"]))
+    rows = [["Date", "Photo", "Result", "Affected area", "Expert review"]]
+    for sc in scans:
+        photo = ""
+        if sc.get("image_path"):
+            try:
+                photo = RLImage(sc["image_path"], width=3 * cm, height=3 * cm, kind="proportional")
+            except Exception:  # noqa: BLE001 - a missing photo must not block the report
+                photo = "Not available"
+        rows.append([(sc.get("captured_at") or sc.get("received_at") or "")[:16].replace("T", " "), photo,
+                     sc.get("disease_label") or sc.get("pest_label") or sc.get("summary_state") or "",
+                     "" if sc.get("severity_pct") is None else f"{sc['severity_pct']:.1f}%", sc.get("review_status") or ""])
+    story.append(grid(rows, [3 * cm, 3.4 * cm, 6 * cm, 2.6 * cm, 3 * cm]) if scans else Paragraph("No scans for this plot.", st["BodyText"]))
+    story += [Spacer(1, 12), Paragraph(
+        "Diary entries and amounts were recorded by the farmer. Scan results are AI model outputs (decision support, "
+        "not a certified diagnosis); dates and photos are as stored when each scan was made.", st["Italic"])]
+    doc.build(story)
+    return buf.getvalue()

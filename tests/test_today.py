@@ -106,3 +106,19 @@ def test_weather_warnings_and_water_balance(phone, monkeypatch):
     assert not [a for a in phone.get("/api/v1/alerts", headers=nowhere).json()["alerts"] if a["device"].startswith("weather")]
     wb = phone.get("/api/v1/irrigation?crop=Tomato", headers=me).json()["water_balance"]
     assert wb["crop_factor"] == 1.15 and wb["et0_mm"] == 38.0 and wb["net_need_mm"] == 0.0  # 90 mm of rain covers it
+
+
+def test_season_report_pdf_has_money_diary_and_scans(phone):
+    _install_both()
+    me, _ = _register(phone, username="season_farmer", location="Erode")
+    other, _ = _register(phone, username="season_other")
+    phone.post("/api/v1/diary", headers=me, json={"plot": "North", "kind": "fertilizer", "cost": 1200, "done_on": "2026-06-05"})
+    phone.post("/api/v1/diary", headers=me, json={"plot": "North", "kind": "sale", "cost": 9000, "done_on": "2026-09-30"})
+    phone.post("/api/v1/diary", headers=me, json={"plot": "South", "kind": "spray", "cost": 999, "done_on": "2026-06-06"})
+    _analyze(phone, me, plot="North")
+    res = phone.get("/api/v1/plots/report.pdf?plot=North", headers=me)
+    assert res.status_code == 200 and res.content.startswith(b"%PDF")
+    text = res.content.decode("latin-1")
+    assert "9,000" in text and "7,800" in text and "1,200" in text and "999" not in text  # only this plot
+    assert phone.get("/api/v1/plots/report.pdf?plot=North", headers=other).status_code == 404  # not their plot
+    assert phone.get("/api/v1/plots/report.pdf?plot=North&since=2099-01-01", headers=me).status_code == 404

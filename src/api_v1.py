@@ -331,6 +331,28 @@ def scan_report(scan_id: int, user: dict = Depends(auth.current_user)):
                     headers={"Content-Disposition": f'attachment; filename="agrobotai_scan_{scan_id}.pdf"'})
 
 
+@router.get("/api/v1/plots/report.pdf")
+def season_report(plot: str = Query(..., min_length=1, max_length=60),
+                  since: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                  until: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), user: dict = Depends(auth.current_user)):
+    """Season report for one of the caller's plots: money, diary and dated scan photos (bank / insurance)."""
+    from src.report import build_season_pdf
+
+    def inside(day: str | None) -> bool:
+        return bool(day) and (not since or day >= since) and (not until or day <= until)
+
+    entries = [e for e in store.list_diary(user["id"], plot) if inside(e["done_on"])]
+    scans = [s | {"image_path": store.get_scan_image_path(s["id"])}
+             for s in reversed(store.list_scans(user_id=user["id"], limit=500))
+             if (s.get("plot") or "").casefold() == plot.casefold() and inside((s.get("captured_at") or s["received_at"])[:10])]
+    if not entries and not scans:
+        raise HTTPException(status_code=404, detail="No diary entries or scans for this plot in this period.")
+    pdf = build_season_pdf(user, plot, entries, scans, since, until)
+    safe = "".join(c if c.isalnum() else "_" for c in plot)[:40]
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="agrobotai_{safe}_season.pdf"'})
+
+
 @router.post("/api/v1/scans/{scan_id}/advice")
 async def scan_advice(scan_id: int, body: AdviceIn, user: dict = Depends(auth.current_user)):
     """Advice card for one scan in the requested language; generated once per language, then cached."""

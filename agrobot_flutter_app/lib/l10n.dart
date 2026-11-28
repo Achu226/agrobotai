@@ -568,4 +568,5 @@ const _ta = <String, String>{
   'Very hot tomorrow ({value} °C). Water in the evening; avoid spraying at midday.': 'நாளை கடும் வெப்பம் ({value} °C). மாலையில் நீர் பாய்ச்சுங்கள்; மதியம் தெளிக்க வேண்டாம்.',
   'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.': 'இன்று பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
   'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.': 'நாளை பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
+  'Season report (PDF)': 'பருவ அறிக்கை (PDF)',
 };

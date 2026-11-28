@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
 import '../services/api_client.dart';
@@ -107,19 +108,36 @@ class _PlotsViewState extends State<PlotsView> {
         const SizedBox(height: 6),
         InfoRow(context.tr('Captured'), shortTime(last['captured_at'] as String?)),
         if (last['disease_label'] != null) InfoRow(context.tr('Result'), '${last['disease_label']}'),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          TextButton.icon(
+            onPressed: () => _shareSeasonReport(context, '${plot['plot']}'),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: Text(context.tr('Season report (PDF)')),
+          ),
+          TextButton(
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => ScanDetailScreen(scanId: last['id'] as int))),
             child: Text('#${last['id']} →'),
           ),
-        ),
+        ]),
       ],
     );
   }
 }
 
+
+/// Shares the plot's season report PDF (money, diary, dated scan photos) for the bank or an insurance claim.
+Future<void> _shareSeasonReport(BuildContext context, String plot) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final pdf = await context.read<SessionState>().api.seasonReport(plot);
+    final name = 'agrobotai_${plot.replaceAll(RegExp(r'[^A-Za-z0-9]'), '_')}_season.pdf';
+    await SharePlus.instance.share(ShareParams(
+        files: [XFile.fromData(pdf, mimeType: 'application/pdf', name: name)], fileNameOverrides: [name], subject: 'AGROBOTAI: $plot'));
+  } on ApiException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+  }
+}
 
 /// One scan photo of a plot (first or latest) with its date, for the before/after comparison.
 class _ScanPhoto extends StatefulWidget {
