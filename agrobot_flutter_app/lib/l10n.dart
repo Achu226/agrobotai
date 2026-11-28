@@ -569,4 +569,8 @@ const _ta = <String, String>{
   'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.': 'இன்று பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
   'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.': 'நாளை பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
   'Season report (PDF)': 'பருவ அறிக்கை (PDF)',
+  'Photo of my Soil Health Card': 'என் மண்வள அட்டையின் படம்',
+  'From gallery': 'கேலரியிலிருந்து',
+  'Could not find the fertilizer recommendation on this photo. Type the numbers instead.': 'இந்தப் படத்தில் உரப் பரிந்துரை கிடைக்கவில்லை. எண்களைத் தட்டச்சு செய்யுங்கள்.',
+  'Read from the photo. Check these numbers against your card before calculating.': 'படத்திலிருந்து படிக்கப்பட்டது. கணக்கிடும் முன் உங்கள் அட்டையுடன் இந்த எண்களைச் சரிபாருங்கள்.',
 };

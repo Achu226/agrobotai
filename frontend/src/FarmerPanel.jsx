@@ -198,6 +198,28 @@ function FertilizerCalculator({ api }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const [note, setNote] = useState(null);
+  // Photo of the Soil Health Card: the laptop's vision model reads the recommended dose into the boxes
+  const readCard = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setNote('Reading the card… (up to a minute the first time)');
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const r = await api('/api/v1/soil-card', { method: 'POST', body });
+      const rec = r.recommended || {};
+      if (!r.is_soil_card || [rec.n, rec.p2o5, rec.k2o].every((v) => v == null)) {
+        setNote('Could not find the fertilizer recommendation on this photo. Type the numbers instead.');
+        return;
+      }
+      setF({ ...f, n: rec.n ?? '', p2o5: rec.p2o5 ?? '', k2o: rec.k2o ?? '', dose_per: rec.per || f.dose_per });
+      setNote('Read from the photo. Check these numbers against your card before calculating.');
+    } catch (err) {
+      setNote(err.message);
+    }
+  };
   const calc = async (e) => {
     e.preventDefault();
     const q = new URLSearchParams({ n: f.n || '0', p2o5: f.p2o5 || '0', k2o: f.k2o || '0', acres: f.acres, dose_per: f.dose_per });
@@ -211,7 +233,9 @@ function FertilizerCalculator({ api }) {
   return (
     <div className="card-section">
       <div className="section-title"><Package size={18} /> Fertilizer bag calculator</div>
-      <p style={muted}>Type the N-P-K (kg) from your Soil Health Card or agriculture officer.</p>
+      <p style={muted}>Type the N-P-K (kg) from your Soil Health Card or agriculture officer, or{' '}
+        <label style={{ color: '#047857', fontWeight: 600, cursor: 'pointer' }}>upload a photo of the card<input type="file" accept="image/*" onChange={readCard} style={{ display: 'none' }} /></label>.</p>
+      {note && <p style={{ color: '#b45309' }}>{note}</p>}
       <form onSubmit={calc} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, alignItems: 'end' }}>
         {[['n', 'N (kg)'], ['p2o5', 'P₂O₅ (kg)'], ['k2o', 'K₂O (kg)']].map(([k, label]) => (
           <label key={k}>{label}<input type="number" min="0" step="any" value={f[k]} onChange={set(k)} style={input} /></label>
@@ -358,7 +382,7 @@ export default function FarmerPanel({ apiBase }) {
   const api = useCallback(async (path, options = {}) => {
     const res = await fetch(`${apiBase}${path}`, {
       ...options,
-      headers: { 'Content-Type': 'application/json', 'X-Client': 'AGROBOTAI website', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
+      headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'X-Client': 'AGROBOTAI website', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
     });
     const body = await res.json().catch(() => ({}));
     if (res.status === 401 && token) {

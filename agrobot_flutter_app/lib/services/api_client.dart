@@ -318,6 +318,14 @@ class AgrobotApi {
     return _decode(await _send(() async => http.Response.fromStream(await _client.send(req)), const Duration(seconds: 90)));
   }
 
+  /// Photo of a Soil Health Card -> the recommended N-P2O5-K2O dose read by the laptop's vision model.
+  Future<Map<String, dynamic>> readSoilCard(Uint8List jpeg) async {
+    final req = http.MultipartRequest('POST', _uri('/api/v1/soil-card'))
+      ..headers.addAll(_authHeaders)
+      ..files.add(http.MultipartFile.fromBytes('file', jpeg, filename: 'soil_card.jpg'));
+    return _decode(await _send(() async => http.Response.fromStream(await _client.send(req)), const Duration(seconds: 240)));
+  }
+
   /// Text read aloud by the laptop. Returns (audio bytes, mime type, engine description).
   Future<(Uint8List, String, String)> speak(String text, {required String language, String engine = 'local'}) async {
     final res = await _send(

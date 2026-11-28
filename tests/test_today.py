@@ -122,3 +122,25 @@ def test_season_report_pdf_has_money_diary_and_scans(phone):
     assert "9,000" in text and "7,800" in text and "1,200" in text and "999" not in text  # only this plot
     assert phone.get("/api/v1/plots/report.pdf?plot=North", headers=other).status_code == 404  # not their plot
     assert phone.get("/api/v1/plots/report.pdf?plot=North&since=2099-01-01", headers=me).status_code == 404
+
+
+def test_soil_card_reader_returns_only_checked_numbers(phone, monkeypatch):
+    from src import soil_card
+    from tests.conftest import jpeg_bytes, leaf_image
+
+    class Res:
+        status_code = 200
+
+        def json(self):
+            return {"message": {"content": '{"is_soil_card": true, "soil_test": {"n": 245, "p": "18.5", "k": 99999, "ph": 7.4},'
+                                           ' "recommended": {"n": 50, "p2o5": 25, "k2o": 9999, "per": "acre"}}'}}
+
+    sent = {}
+    monkeypatch.setattr("httpx.post", lambda url, **kw: sent.update(kw) or Res())
+    me, _ = _register(phone, username="soil_card_farmer")
+    files = {"file": ("card.jpg", jpeg_bytes(leaf_image(1)), "image/jpeg")}
+    body = phone.post("/api/v1/soil-card", headers=me, files=files).json()
+    assert "soil_test" not in body  # misread in testing, so never returned
+    assert body["recommended"] == {"n": 50, "p2o5": 25, "k2o": None, "per": "acre"}  # 9999 is out of range
+    assert sent["json"]["messages"][0]["images"] and sent["json"]["format"] == "json"
+    assert soil_card.PROMPT in sent["json"]["messages"][0]["content"]

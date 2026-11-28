@@ -899,6 +899,21 @@ def outbreaks_nearby(days: int = Query(14, ge=1, le=60), user: dict = Depends(au
     return {"ok": True, "location": place, "days": days, "alerts": sorted(rows, key=lambda r: -r["count"])}
 
 
+@router.post("/api/v1/soil-card")
+async def soil_card(file: UploadFile = File(...), user: dict = Depends(auth.current_user)):
+    """Photo of a Soil Health Card -> N-P-K numbers read by the local vision model, for the farmer to check."""
+    from src import soil_card as card
+
+    try:
+        image = await _image_from_upload(file)
+    except inference_service.InferenceError as exc:
+        return _error(exc)
+    try:
+        return await asyncio.to_thread(card.read, image)
+    except farm_advisor.AdvisorUnavailable as exc:
+        raise HTTPException(status_code=503, detail=f"Card reader unavailable: {exc}") from None
+
+
 @router.get("/api/v1/fertilizer")
 def fertilizer(n: float = Query(..., ge=0, le=1000), p2o5: float = Query(..., ge=0, le=1000), k2o: float = Query(..., ge=0, le=1000),
                acres: float = Query(1.0, gt=0, le=1000), dose_per: str = Query("acre", pattern="^(acre|hectare)$"),

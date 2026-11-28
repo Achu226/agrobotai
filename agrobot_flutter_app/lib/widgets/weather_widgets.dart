@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n.dart';
@@ -354,6 +355,39 @@ class _FertilizerCardState extends State<FertilizerCard> {
     super.dispose();
   }
 
+  /// Photographs the Soil Health Card; the laptop reads the recommended dose into the boxes for the farmer to check.
+  Future<void> _readCard(ImageSource source) async {
+    final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 90);
+    if (file == null || !mounted) return;
+    final api = context.read<SessionState>().api;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await api.readSoilCard(await file.readAsBytes());
+      if (!mounted) return;
+      final rec = (r['recommended'] as Map?)?.cast<String, dynamic>() ?? const {};
+      String txt(Object? v) => v == null ? '' : ((v as num) == v.roundToDouble() ? '${v.round()}' : '$v');
+      if (r['is_soil_card'] != true || (rec['n'] == null && rec['p2o5'] == null && rec['k2o'] == null)) {
+        setState(() => _error = context.tr('Could not find the fertilizer recommendation on this photo. Type the numbers instead.'));
+        return;
+      }
+      setState(() {
+        _n.text = txt(rec['n']);
+        _p.text = txt(rec['p2o5']);
+        _k.text = txt(rec['k2o']);
+        if (rec['per'] != null) _per = rec['per'] as String;
+        _result = null;
+        _error = context.tr('Read from the photo. Check these numbers against your card before calculating.');
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _calc() async {
     double? num0(TextEditingController c) => c.text.trim().isEmpty ? 0 : double.tryParse(c.text.trim());
     final n = num0(_n), p = num0(_p), k = num0(_k), acres = double.tryParse(_acres.text.trim());
@@ -384,7 +418,15 @@ class _FertilizerCardState extends State<FertilizerCard> {
     return SectionCard(title: 'Fertilizer bag calculator', icon: Icons.inventory_2_outlined, children: [
       Text(context.tr('Type the N-P-K (kg) from your Soil Health Card or agriculture officer.'),
           style: TextStyle(color: Colors.grey.shade700)),
-      const SizedBox(height: 10),
+      const SizedBox(height: 4),
+      Wrap(spacing: 8, children: [
+        OutlinedButton.icon(
+            onPressed: _busy ? null : () => _readCard(ImageSource.camera),
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: Text(context.tr('Photo of my Soil Health Card'))),
+        TextButton(onPressed: _busy ? null : () => _readCard(ImageSource.gallery), child: Text(context.tr('From gallery'))),
+      ]),
+      const SizedBox(height: 8),
       Row(children: [
         Expanded(child: field(_n, 'N')),
         const SizedBox(width: 6),
@@ -396,6 +438,7 @@ class _FertilizerCardState extends State<FertilizerCard> {
       Row(children: [
         Expanded(
           child: DropdownButtonFormField<String>(
+            key: ValueKey(_per), // the card reader can change it
             initialValue: _per,
             isExpanded: true,
             decoration: deco(context.tr('Dose is')),
