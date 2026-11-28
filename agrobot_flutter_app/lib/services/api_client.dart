@@ -346,7 +346,8 @@ class AgrobotApi {
   // ------------------------------------------------------------ weather & sensors
 
   /// Watering advice from live soil moisture + rain forecast (`location` empty = the account's farm location).
-  Future<Map<String, dynamic>> irrigation(String location) => _getJson('/api/v1/irrigation', query: {'location': location});
+  Future<Map<String, dynamic>> irrigation(String location, {String crop = ''}) =>
+      _getJson('/api/v1/irrigation', query: {'location': location, 'crop': crop});
 
   /// Safe spraying hours in the next 24 h from the real hourly forecast.
   Future<Map<String, dynamic>> sprayPlan(String location) => _getJson('/api/v1/spray-plan', query: {'location': location});

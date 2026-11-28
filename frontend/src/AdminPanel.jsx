@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Bug, Cpu, LogOut, MessageCircleQuestionMark, RefreshCw, ShieldCheck, Users, Wifi, WifiOff } from 'lucide-react';
+import { BarChart3, Bug, Cpu, LogOut, MessageCircleQuestionMark, RefreshCw, ShieldCheck, Users, Wifi, WifiOff } from 'lucide-react';
 
 // Administrator view of the laptop website (open http://localhost:8000/#admin).
 // Signs in with an admin account (created with manage_users.py) and shows who is logged in.
@@ -180,6 +180,34 @@ function QuestionsSection({ questions, apiBase, token, onAnswer, classes }) {
   );
 }
 
+// Real-world accuracy: how often the expert agreed with each model answer (from reviewed scans)
+function AccuracySection({ acc, th, td }) {
+  if (!acc) return null;
+  const color = (p) => (p >= 90 ? '#047857' : p >= 70 ? '#b45309' : '#b91c1c');
+  return (
+    <div className="card-section" style={{ overflowX: 'auto' }}>
+      <div className="section-title"><BarChart3 size={18} /> Model accuracy on real farm photos</div>
+      {acc.reviewed === 0 ? <p style={{ color: '#64748b' }}>No reviewed scans yet. Answer farmers' questions or review scans to build this.</p> : (
+        <>
+          <p><b style={{ fontSize: 24, color: color(acc.accuracy_pct) }}>{acc.accuracy_pct}%</b> agreed by the expert on {acc.reviewed} reviewed scans</p>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead><tr>{['Model said', 'Right', 'Wrong', 'Accuracy', 'Was really'].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {acc.by_answer.map((a) => (
+                <tr key={a.answer}>
+                  <td style={td}>{a.answer}</td><td style={td}>{a.approved}</td><td style={td}>{a.rejected}</td>
+                  <td style={{ ...td, color: color(a.accuracy_pct), fontWeight: 700 }}>{a.accuracy_pct}%</td>
+                  <td style={td}>{Object.entries(a.really).map(([k, n]) => `${k.replace(/_+/g, ' ')} (${n})`).join(', ') || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function AdminPanel({ apiBase }) {
   const [token, setToken] = useState(() => {
     try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
@@ -224,17 +252,18 @@ export default function AdminPanel({ apiBase }) {
     if (!token) return;
     setLoading(true);
     try {
-      const [sessions, users, stats, pi, outbreaks, questions, library] = await Promise.all([
+      const [sessions, users, stats, pi, outbreaks, questions, library, accuracy] = await Promise.all([
         api('/api/v1/admin/sessions'), api('/api/v1/admin/users'), api('/api/v1/admin/stats'),
         // The Pi is optional: its failure must not hide the laptop's own data
         api('/api/v1/admin/pi').catch((e) => ({ configured: true, ok: false, error: e.message })),
         api('/api/v1/admin/outbreaks').catch(() => null),
         api('/api/v1/scans?asked=true&review_status=pending&limit=100').catch(() => ({ scans: [] })),
         api('/api/v1/library?language=en').catch(() => ({ entries: [] })),
+        api('/api/v1/admin/accuracy').catch(() => null),
       ]);
       const classes = library.entries.filter((e) => e.kind !== 'pest').map((e) => ({ key: e.key, name: e.name }))
         .concat([{ key: 'Other_plant', name: 'Not a supported crop (other plant)' }]);
-      setData({ ...sessions, users: users.users, stats, pi, outbreaks, questions: questions.scans, classes, loadedAt: new Date() });
+      setData({ ...sessions, users: users.users, stats, pi, outbreaks, questions: questions.scans, classes, accuracy, loadedAt: new Date() });
       setError(null);
     } catch (e) {
       if (e.status === 401 || e.status === 403) {
@@ -333,6 +362,8 @@ export default function AdminPanel({ apiBase }) {
 
       <QuestionsSection questions={data?.questions || []} apiBase={apiBase} token={token} classes={data?.classes || []}
         onAnswer={async (id, decision, comment, label) => { await api(`/api/v1/scans/${id}/review`, { method: 'POST', body: JSON.stringify({ decision, comment, correct_label: label }) }); await load(); }} />
+
+      <AccuracySection acc={data?.accuracy} th={th} td={td} />
 
       <OutbreakSection sources={[['Laptop', data?.outbreaks], ['Raspberry Pi', data?.pi?.ok ? data.pi.outbreaks : null]]} th={th} td={td} onExport={exportOutbreaks} />
 

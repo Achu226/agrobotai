@@ -512,6 +512,30 @@ def scan_stats() -> dict:
         }
 
 
+def review_accuracy() -> dict:
+    """How often the expert agreed with the model, per model answer (only scans an expert reviewed)."""
+    migrate()
+    with connect() as conn:
+        rows = conn.execute("""
+            SELECT CASE WHEN disease_state IN ('disease_detected', 'no_disease_detected') THEN disease_label
+                        WHEN pest_state = 'pest_detected' THEN pest_label ELSE summary_state END AS answer,
+                   review_status, correct_label
+            FROM scans WHERE review_status IN ('approved', 'rejected') AND inference_status != 'failed'
+        """).fetchall()
+    per: dict = {}
+    for r in rows:
+        a = per.setdefault(r["answer"] or "unknown", {"answer": r["answer"] or "unknown", "approved": 0, "rejected": 0, "really": {}})
+        a[r["review_status"]] += 1
+        if r["review_status"] == "rejected" and r["correct_label"]:
+            a["really"][r["correct_label"]] = a["really"].get(r["correct_label"], 0) + 1
+    out = sorted(per.values(), key=lambda a: -(a["approved"] + a["rejected"]))
+    for a in out:
+        a["accuracy_pct"] = round(100 * a["approved"] / (a["approved"] + a["rejected"]), 1)
+    total = sum(a["approved"] + a["rejected"] for a in out)
+    return {"reviewed": total, "accuracy_pct": round(100 * sum(a["approved"] for a in out) / total, 1) if total else None,
+            "by_answer": out}
+
+
 def outbreaks(days: int = 30, exclude_user_id: int | None = None) -> dict:
     """Confirmed detections (disease or pest) in the last `days`, by condition and by farmer location.
     Uncertain, healthy and failed scans are not counted."""

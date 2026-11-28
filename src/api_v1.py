@@ -571,6 +571,12 @@ def admin_sessions(admin: dict = Depends(auth.require_admin)):
     return _sessions_report()
 
 
+@router.get("/api/v1/admin/accuracy")
+def admin_accuracy(admin: dict = Depends(auth.require_admin)):
+    """Real-world accuracy from expert reviews: how often the expert agreed with each model answer."""
+    return store.review_accuracy()
+
+
 @router.get("/api/v1/admin/outbreaks")
 def admin_outbreaks(days: int = Query(30, ge=1, le=365), admin: dict = Depends(auth.require_admin)):
     """Which diseases and pests were confirmed recently, and where (from real scans only)."""
@@ -898,14 +904,18 @@ def spray_plan(location: str = Query("", max_length=80), user: dict = Depends(au
 
 
 @router.get("/api/v1/irrigation")
-def irrigation(location: str = Query("", max_length=80), user: dict = Depends(auth.current_user)):
-    """Watering advice from live soil moisture + the rain forecast for `location` (or the user's farm location)."""
+def irrigation(location: str = Query("", max_length=80), crop: str = Query("", max_length=40),
+               user: dict = Depends(auth.current_user)):
+    """Watering advice from live soil moisture + the rain forecast for `location` (or the user's farm location),
+    plus a 7-day water balance from the forecast's evaporation (works without sensors)."""
     from src import irrigation as irrigation_rules
+    from src import weather_advice
     from src.weather_forecast import WeatherService
 
     place = location.strip() or (user.get("location") or "").strip()
     weather = WeatherService().get_weather_data(location=place) if len(place) >= 2 else None
-    return irrigation_rules.advice(store.latest_sensor_readings(), weather) | {"location": place or None}
+    balance = weather_advice.water_need(weather.get("forecast") or [], crop.strip() or None) if (weather or {}).get("ok") else None
+    return irrigation_rules.advice(store.latest_sensor_readings(), weather) | {"location": place or None, "water_balance": balance}
 
 
 def device_alerts(status: dict) -> list[dict]:
@@ -924,7 +934,19 @@ def device_alerts(status: dict) -> list[dict]:
 def alerts(user: dict = Depends(auth.current_user)):
     from src import device_status as ds
 
-    return {"alerts": field_alerts(store.latest_sensor_readings()) + device_alerts(ds.status())}
+    return {"alerts": field_alerts(store.latest_sensor_readings()) + device_alerts(ds.status()) + weather_alerts(user)}
+
+
+def weather_alerts(user: dict) -> list[dict]:
+    """Heavy rain, heat and strong wind today/tomorrow at the farmer's village (forecast only, cached 30 min)."""
+    from src import weather_advice
+    from src.weather_forecast import WeatherService
+
+    place = (user.get("location") or "").strip()
+    if len(place) < 2:
+        return []
+    data = WeatherService().get_weather_data(location=place)
+    return weather_advice.warnings(data.get("forecast") or []) if data.get("ok") else []
 
 
 @router.get("/api/v1/sensors/history")

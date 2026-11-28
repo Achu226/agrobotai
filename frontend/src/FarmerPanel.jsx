@@ -36,17 +36,21 @@ export function profitByPlot(entries) {
   return rows;
 }
 
+const WEATHER_WARN = { heavy_rain: 'Heavy rain', heat: 'Very hot', strong_wind: 'Strong wind' };
+
 function SprayAndWeather({ api, location }) {
   const [place, setPlace] = useState(location || '');
   const [data, setData] = useState(null);
   const load = useCallback(async (p) => {
     setData({ loading: true });
     try {
-      const [spray, weather] = await Promise.all([
+      const [spray, weather, water, alerts] = await Promise.all([
         api(`/api/v1/spray-plan?location=${encodeURIComponent(p)}`),
         p.trim().length >= 2 ? api(`/api/v1/weather?location=${encodeURIComponent(p)}`) : Promise.resolve(null),
+        api(`/api/v1/irrigation?location=${encodeURIComponent(p)}`).catch(() => null),
+        api('/api/v1/alerts').catch(() => ({ alerts: [] })),
       ]);
-      setData({ spray, weather });
+      setData({ spray, weather, water: water?.water_balance, warnings: alerts.alerts.filter((a) => WEATHER_WARN[a.code]) });
     } catch (e) {
       setData({ error: e.message });
     }
@@ -78,6 +82,15 @@ function SprayAndWeather({ api, location }) {
           </p>
           <p style={muted}>{s.location} · rules: no rain for {s.rules.rain_free_hours} h, wind {s.rules.wind_kph[0]}–{s.rules.wind_kph[1]} km/h, below {s.rules.max_temp_c}°C</p>
         </>
+      )}
+      {data?.warnings?.map((w, i) => (
+        <p key={i} style={{ color: '#b45309', fontWeight: 600, margin: '8px 0 0' }}>⚠️ {WEATHER_WARN[w.code]} {w.when}: {w.value}{w.code === 'heat' ? '°C' : w.code === 'heavy_rain' ? ' mm' : ' km/h gusts'}</p>
+      ))}
+      {data?.water && (
+        <p style={{ margin: '10px 0 0' }}>💧 Next {data.water.days} days: {data.water.net_need_mm > 0
+          ? <>give about <b>{data.water.net_need_mm} mm</b> of water (≈ {data.water.litres_per_acre.toLocaleString()} litres per acre)</>
+          : 'the forecast rain covers the water need'}
+          <span style={muted}> · crop uses {data.water.crop_use_mm} mm, rain {data.water.rain_mm} mm (approximate)</span></p>
       )}
     </div>
   );

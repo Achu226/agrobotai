@@ -18,6 +18,12 @@ String alertText(BuildContext context, Map<String, dynamic> a) {
     'pi_hot' => context.tr('The Raspberry Pi is very hot ({value} °C). Move it to shade or give it more air.', args),
     'pi_low_power' => context.tr('The Raspberry Pi is not getting enough power. Use its original power supply and a short cable.'),
     'sensor_offline' => context.tr('Sensor {device} has sent no data for {value} min.', args),
+    'heavy_rain' => context.tr(a['when'] == 'today' ? 'Heavy rain today ({value} mm). Do not spray; clear field drains.'
+        : 'Heavy rain tomorrow ({value} mm). Do not spray; harvest ripe produce today if you can.', args),
+    'heat' => context.tr(a['when'] == 'today' ? 'Very hot today ({value} °C). Water in the evening; avoid spraying at midday.'
+        : 'Very hot tomorrow ({value} °C). Water in the evening; avoid spraying at midday.', args),
+    'strong_wind' => context.tr(a['when'] == 'today' ? 'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.'
+        : 'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.', args),
     _ => '${a['code']} (${a['device']})',
   };
 }

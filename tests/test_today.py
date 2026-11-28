@@ -92,3 +92,17 @@ def test_crop_calendar_saves_dated_reminders(phone):
     assert any("தூர் கட்டும்" in e["note"] for e in entries)                            # Tamil task text
     assert phone.post("/api/v1/calendar", headers=me, json={"plot": "x", "crop": "Wheat", "sown_on": "2026-06-01"}).status_code == 422
     assert phone.post("/api/v1/calendar", headers=me, json={"plot": "x", "crop": "Tomato", "sown_on": "2026-02-30"}).status_code == 422
+
+
+def test_weather_warnings_and_water_balance(phone, monkeypatch):
+    storm = {"date": "2026-12-01", "total_precip_mm": 90, "max_temp_c": 31, "max_gust_kph": 20, "et0_mm": 2, "chance_of_rain": 95}
+    dry = {"date": "2026-12-02", "total_precip_mm": 0, "max_temp_c": 34, "max_gust_kph": 15, "et0_mm": 6, "chance_of_rain": 0}
+    monkeypatch.setattr(weather_forecast.WeatherService, "get_weather_data",
+                        lambda self, location: {"ok": True, "forecast": [storm] + [dry] * 6})
+    me, _ = _register(phone, username="rain_farmer", location="Salem")
+    codes = [(a["code"], a["when"]) for a in phone.get("/api/v1/alerts", headers=me).json()["alerts"]]
+    assert ("heavy_rain", "today") in codes
+    nowhere, _ = _register(phone, username="no_place")
+    assert not [a for a in phone.get("/api/v1/alerts", headers=nowhere).json()["alerts"] if a["device"].startswith("weather")]
+    wb = phone.get("/api/v1/irrigation?crop=Tomato", headers=me).json()["water_balance"]
+    assert wb["crop_factor"] == 1.15 and wb["et0_mm"] == 38.0 and wb["net_need_mm"] == 0.0  # 90 mm of rain covers it

@@ -5,6 +5,7 @@ Connects to weather APIs and predicts disease outbreak risk based on conditions
 
 from __future__ import annotations
 import os
+import time
 import requests
 from datetime import datetime, timedelta
 from typing import Dict, Any, Optional, List
@@ -22,6 +23,10 @@ _WMO_CODES = {
     80: "Light rain showers", 81: "Rain showers", 82: "Violent rain showers", 85: "Snow showers", 86: "Snow showers",
     95: "Thunderstorm", 96: "Thunderstorm with hail", 99: "Thunderstorm with heavy hail",
 }
+
+
+_CACHE: dict = {}
+_CACHE_SECONDS = 1800
 
 
 class WeatherService:
@@ -102,6 +107,17 @@ class WeatherService:
             }
 
     def _open_meteo(self, location, lat, lon, days: int) -> Dict[str, Any]:
+        # Alerts are polled every minute by every phone: reuse a forecast for 30 minutes (errors are not cached)
+        key = (str(location or "").strip().casefold(), lat, lon)
+        hit = _CACHE.get(key)
+        if hit and time.monotonic() - hit[0] < _CACHE_SECONDS:
+            return hit[1]
+        out = self._open_meteo_fetch(location, lat, lon, days)
+        if out.get("ok"):
+            _CACHE[key] = (time.monotonic(), out)
+        return out
+
+    def _open_meteo_fetch(self, location, lat, lon, days: int) -> Dict[str, Any]:
         try:
             place = {"name": location or f"{lat},{lon}", "admin1": "", "country": ""}
             if lat is None or lon is None:
@@ -119,7 +135,8 @@ class WeatherService:
                 "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code,uv_index,is_day",
                 "hourly": "temperature_2m,precipitation_probability,precipitation,weather_code,is_day,wind_speed_10m",
                 "daily": "temperature_2m_max,temperature_2m_min,temperature_2m_mean,relative_humidity_2m_max,"
-                         "relative_humidity_2m_mean,precipitation_sum,precipitation_probability_max,weather_code",
+                         "relative_humidity_2m_mean,precipitation_sum,precipitation_probability_max,weather_code,"
+                         "et0_fao_evapotranspiration,wind_gusts_10m_max",
             })
             res.raise_for_status()
             data = res.json()
@@ -166,6 +183,8 @@ class WeatherService:
                     "chance_of_rain": daily["precipitation_probability_max"][i] or 0,
                     "condition": _WMO_CODES.get(daily["weather_code"][i], "Unknown"),
                     "weather_code": daily["weather_code"][i],
+                    "et0_mm": (daily.get("et0_fao_evapotranspiration") or [None] * len(daily["time"]))[i],
+                    "max_gust_kph": (daily.get("wind_gusts_10m_max") or [None] * len(daily["time"]))[i],
                 } for i in range(len(daily["time"]))],
                 "alerts": [],
             }

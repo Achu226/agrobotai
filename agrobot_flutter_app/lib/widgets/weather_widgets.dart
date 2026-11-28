@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../services/api_client.dart';
 import '../state/session_state.dart';
 import '../services/reminders.dart';
+import '../screens/scan_screen.dart' show kCropChoices;
 import 'common.dart';
 
 /// Icon + colour for a WMO weather code (Open-Meteo); night uses the moon for clear sky.
@@ -61,12 +62,15 @@ class IrrigationCard extends StatefulWidget {
 }
 
 class _IrrigationCardState extends State<IrrigationCard> {
-  late Future<Map<String, dynamic>> _future = context.read<SessionState>().api.irrigation(widget.location);
+  String? _crop;
+  late Future<Map<String, dynamic>> _future = _load();
+
+  Future<Map<String, dynamic>> _load() => context.read<SessionState>().api.irrigation(widget.location, crop: _crop ?? '');
 
   @override
   void didUpdateWidget(IrrigationCard old) {
     super.didUpdateWidget(old);
-    if (old.location != widget.location) _future = context.read<SessionState>().api.irrigation(widget.location);
+    if (old.location != widget.location) _future = _load();
   }
 
   @override
@@ -105,9 +109,44 @@ class _IrrigationCardState extends State<IrrigationCard> {
             Text(context.tr('Rain forecast, today + tomorrow: {rain} mm (chance up to {chance}%).',
                     {'rain': rain, 'chance': d['rain_chance_pct']}),
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          if (d['water_balance'] is Map) ..._balance(context, (d['water_balance'] as Map).cast<String, dynamic>()),
         ]);
       },
     );
+  }
+}
+
+extension on _IrrigationCardState {
+  /// 7-day water need from the forecast's evaporation and rain (no sensor needed).
+  List<Widget> _balance(BuildContext context, Map<String, dynamic> b) {
+    final need = (b['net_need_mm'] as num).toDouble();
+    return [
+      const Divider(),
+      DropdownButtonFormField<String?>(
+        initialValue: _crop,
+        isDense: true,
+        decoration: InputDecoration(labelText: context.tr('Crop (for the water need)')),
+        items: [
+          DropdownMenuItem(value: null, child: Text(context.tr('Any crop'))),
+          for (final c in kCropChoices) DropdownMenuItem(value: c, child: Text(context.tr(c))),
+        ],
+        onChanged: (v) => setState(() {
+          _crop = v;
+          _future = _load();
+        }),
+      ),
+      const SizedBox(height: 6),
+      Text(
+          need <= 0
+              ? context.tr('Next {days} days: the forecast rain covers the crop's water need.', {'days': b['days']})
+              : context.tr('Next {days} days: give about {mm} mm of water (≈ {litres} litres per acre).',
+                  {'days': b['days'], 'mm': b['net_need_mm'], 'litres': (b['litres_per_acre'] as num).round()}),
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+      Text(
+          context.tr('Crop uses {use} mm, rain {rain} mm. Approximate: soil and watering method change it.',
+              {'use': b['crop_use_mm'], 'rain': b['rain_mm']}),
+          style: const TextStyle(fontSize: 12, color: Colors.black54)),
+    ];
   }
 }
 
