@@ -164,7 +164,9 @@ start.bat         :: server on http://<laptop-ip>:8000
 From the [latest release](https://github.com/Achu226/agrobotai/releases/latest) put `disease_model.pt`,
 `disease_classes.json` and `calibration.json` in `models/`. Copy `.env.example` to `.env`.
 
-**2 · Phone** — install `AGROBOTAI.apk` from the release, then *Login → Change server → Find server on Wi-Fi*.
+**2 · Phone** — install `AGROBOTAI.apk` from the release (`AGROBOTAI-older-phones.apk` for older 32-bit phones), then
+*Login → Change server → Find server on Wi-Fi*. Tap **Download offline scanner** once to check leaves on the phone
+when the laptop or Pi is out of reach (made with `scripts/make_phone_model.py fp16`).
 
 **3 · Raspberry Pi (optional)** — put `disease_model.onnx` + `disease_model.json` in `models/onnx/` and follow
 [`edge/README.md`](edge/README.md). A scan takes about 4 seconds on a Pi 4.
