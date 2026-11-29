@@ -920,6 +920,37 @@ async def soil_card(file: UploadFile = File(...), user: dict = Depends(auth.curr
         raise HTTPException(status_code=503, detail=f"Card reader unavailable: {exc}") from None
 
 
+@router.get("/api/v1/phone-model/info")
+def phone_model_info(user: dict = Depends(auth.current_user)):
+    """What the phone needs to scan with no laptop or Pi: the 16-bit disease model (scripts/make_phone_model.py),
+    its classes, names, crops and calibration. The phone result is a first check; the full check runs when connected."""
+    path = config.MODELS_DIR / "phone" / "disease_model_phone.onnx"
+    meta = config.MODELS_DIR / "phone" / "disease_model.json"
+    if not path.exists() or not meta.exists():
+        return {"available": False}
+    import json as _json
+
+    classes = _json.loads(meta.read_text(encoding="utf-8"))["classes"]
+    if classes != list(config.DISEASE_CLASSES.values()):  # a phone model left over from an older disease model
+        return {"available": False}
+    cal = model_registry.get("disease") or {}
+    return {"available": True, "size": path.stat().st_size, "version": int(path.stat().st_mtime),
+            "classes": classes, "display_names": {c: config.DISEASE_DISPLAY_NAMES.get(c, c) for c in classes},
+            "crops": {c: config.crop_of_disease_label(c) for c in classes}, "other_plant": config.OTHER_PLANT_CLASS,
+            "temperature": cal.get("temperature", 1.0), "threshold": config.DISEASE_UNCERTAIN_THRESHOLD,
+            "image_size": list(config.IMAGE_SIZE), "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225]}
+
+
+@router.get("/api/v1/phone-model")
+def phone_model_file(user: dict = Depends(auth.current_user)):
+    from fastapi.responses import FileResponse
+
+    path = config.MODELS_DIR / "phone" / "disease_model_phone.onnx"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="No phone model on this server. Run scripts/make_phone_model.py fp16.")
+    return FileResponse(path, media_type="application/octet-stream", filename="disease_model_phone.onnx")
+
+
 @router.get("/api/v1/fertilizer")
 def fertilizer(n: float = Query(..., ge=0, le=1000), p2o5: float = Query(..., ge=0, le=1000), k2o: float = Query(..., ge=0, le=1000),
                acres: float = Query(1.0, gt=0, le=1000), dose_per: str = Query("acre", pattern="^(acre|hectare)$"),

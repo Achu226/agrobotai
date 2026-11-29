@@ -8,6 +8,7 @@ import '../l10n.dart';
 
 import '../services/api_client.dart';
 import '../services/camera_service.dart';
+import '../services/offline_model.dart';
 import '../services/photo_check.dart';
 import '../state/scan_controller.dart';
 import '../state/session_state.dart';
@@ -76,6 +77,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     _c.startCamera();
     _loadPlotNames();
     _loadSupportedCrops();
+    OfflineModel.instance.isReady().then((r) {
+      if (mounted) setState(() => _offlineReady = r);
+    });
   }
 
   Future<void> _loadSupportedCrops() async {
@@ -104,8 +108,40 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Uint8List? _checked;
   List<String> _photoProblems = const [];
 
+  // Offline scanner: the disease model on the phone, for a first check when the laptop / Pi cannot be reached
+  bool _offlineReady = false;
+  bool _downloading = false;
+  Uint8List? _offlineFor;
+  Map<String, dynamic>? _offline;
+
+  Future<void> _downloadOffline() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final api = context.read<SessionState>().api;
+    setState(() => _downloading = true);
+    try {
+      final ok = await OfflineModel.instance.download(api);
+      if (!mounted) return;
+      setState(() => _offlineReady = ok);
+      messenger.showSnackBar(SnackBar(
+          content: Text(context.tr(ok
+              ? 'Offline scanner ready: leaves are checked on the phone when the laptop cannot be reached.'
+              : 'This server has no offline scanner yet.'))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('${context.tr('Download failed')}: ${e is ApiException ? e.message : e}')));
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
   void _onChange() {
     final img = _c.capturedImage;
+    if (_c.phase == ScanPhase.savedOffline && img != null && !identical(img, _offlineFor)) {
+      _offlineFor = img;
+      _offline = null;
+      OfflineModel.instance.classify(img).then((r) {
+        if (mounted && identical(_offlineFor, img)) setState(() => _offline = r);
+      }).catchError((_) {});
+    }
     if (img != null && !identical(img, _checked)) {
       _checked = img;
       _photoProblems = const [];
@@ -259,6 +295,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             Text(context.tr(_c.message!),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.orange.shade900)),
+          if (!_offlineReady)
+            TextButton.icon(
+                onPressed: _downloading ? null : _downloadOffline,
+                icon: _downloading
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.download_for_offline_outlined),
+                label: Text(context.tr(_downloading ? 'Downloading offline scanner…' : 'Download offline scanner (40 MB)'))),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
@@ -303,6 +346,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               child: Image.memory(_c.capturedImage!,
                   height: 240, fit: BoxFit.cover, gaplessPlayback: true)),
           const SizedBox(height: 12),
+          if (_offline != null) ...[_offlineResult(_offline!), const SizedBox(height: 12)],
           MessagePanel(
               icon: Icons.save_alt,
               title: 'Saved on this phone',
@@ -344,6 +388,24 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             border: Border.all(color: kGreen, width: 3)),
         child: ClipRRect(borderRadius: BorderRadius.circular(17), child: child),
       );
+
+  /// First check on the phone, clearly marked as such; the full check with advice runs when connected.
+  Widget _offlineResult(Map<String, dynamic> r) {
+    final conf = (r['confidence'] as double).toStringAsFixed(0);
+    final (String title, MaterialColor color) = r['sure'] == true
+        ? (context.tr('Offline check: {name} ({conf}%)', {'name': context.tr('${r['display_name']}'), 'conf': conf}), Colors.teal)
+        : r['not_supported'] == true
+            ? (context.tr('Offline check: not a crop the model knows'), Colors.grey)
+            : (context.tr('Offline check: not sure. Retake in daylight with one leaf filling the frame.'), Colors.orange);
+    return MessagePanel(
+        icon: Icons.phone_android,
+        title: title,
+        message: [
+          if (r['crop'] != null) '${context.tr('Crop')}: ${context.tr('${r['crop']}')}',
+          context.tr('Checked on this phone. The full result with advice and pests comes when the laptop is reachable.'),
+        ].join('\n'),
+        color: color);
+  }
 
   List<Widget> _reviewAndAnalyze() {
     final analyzing = _c.phase == ScanPhase.analyzing;

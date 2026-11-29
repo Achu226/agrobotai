@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 import pytest
@@ -180,3 +181,22 @@ def test_family_phones_share_one_farm_account(phone):
     heads = [{"Authorization": f"Bearer {t}"} for t in logins]
     phone.post("/api/v1/diary", headers=heads[0], json={"plot": "North", "kind": "weeding", "done_on": "2026-06-01"})
     assert all(len(phone.get("/api/v1/diary", headers=h).json()["entries"]) == 1 for h in heads)
+
+
+def test_phone_model_endpoints(phone, monkeypatch, tmp_path):
+    from src import config
+
+    me, _ = _register(phone, username="offline_phone")
+    monkeypatch.setattr(config, "MODELS_DIR", tmp_path)
+    assert phone.get("/api/v1/phone-model/info", headers=me).json() == {"available": False}
+    assert phone.get("/api/v1/phone-model", headers=me).status_code == 404
+    (tmp_path / "phone").mkdir()
+    (tmp_path / "phone" / "disease_model_phone.onnx").write_bytes(b"onnx-bytes")
+    (tmp_path / "phone" / "disease_model.json").write_text(json.dumps({"classes": list(config.DISEASE_CLASSES.values())}))
+    info = phone.get("/api/v1/phone-model/info", headers=me).json()
+    assert info["available"] and info["size"] == 10 and info["threshold"] == config.DISEASE_UNCERTAIN_THRESHOLD
+    assert info["crops"]["Tomato_Early_blight"] == "Tomato" and info["other_plant"] == "Other_plant"
+    assert phone.get("/api/v1/phone-model", headers=me).content == b"onnx-bytes"
+    assert phone.get("/api/v1/phone-model").status_code == 401
+    (tmp_path / "phone" / "disease_model.json").write_text(json.dumps({"classes": ["old"]}))
+    assert phone.get("/api/v1/phone-model/info", headers=me).json() == {"available": False}  # stale phone model

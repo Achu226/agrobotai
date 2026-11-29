@@ -68,6 +68,11 @@ function Build-Package {
     robocopy frontend\dist "$stage\frontend\dist" /E /NFL /NDL /NJH /NJS /NP | Out-Null
     Copy-Item models\onnx\*.onnx, models\onnx\*.json "$stage\models\onnx"
     Copy-Item models\calibration.json, models\disease_classes.json, models\pest_classes.json "$stage\models"
+    # Offline scanner the phone downloads from the Pi (scripts/make_phone_model.py fp16)
+    if (Test-Path models\phone\disease_model_phone.onnx) {
+        New-Item -ItemType Directory -Force "$stage\models\phone" | Out-Null
+        Copy-Item models\phone\disease_model_phone.onnx, models\phone\disease_model.json "$stage\models\phone"
+    }
     Copy-Item scripts\sensor_token.py "$stage\scripts"
     Copy-Item iot\raspberry_pi\* "$stage\sensors"
     Copy-Item edge\* $stage

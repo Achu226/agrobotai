@@ -676,4 +676,13 @@ const _ta = <String, String>{
       'படம் சற்று மங்கலாக உள்ளது: பூச்சி சோதிக்கப்படும், ஆனால் இலை நோய் முடிவு கிடைக்காது. நோய் சோதனைக்கு மீண்டும் எடுங்கள்.',
   'Large text': 'பெரிய எழுத்து',
   'Normal text': 'சாதாரண எழுத்து',
+  'Download offline scanner (40 MB)': 'இணைப்பில்லா ஸ்கேனரைப் பதிவிறக்கு (40 MB)',
+  'Downloading offline scanner…': 'இணைப்பில்லா ஸ்கேனர் பதிவிறங்குகிறது…',
+  'Offline scanner ready: leaves are checked on the phone when the laptop cannot be reached.': 'இணைப்பில்லா ஸ்கேனர் தயார்: லேப்டாப் கிடைக்காதபோது இலைகள் கைபேசியிலேயே சோதிக்கப்படும்.',
+  'This server has no offline scanner yet.': 'இந்தச் சர்வரில் இணைப்பில்லா ஸ்கேனர் இன்னும் இல்லை.',
+  'Download failed': 'பதிவிறக்கம் தோல்வி',
+  'Offline check: {name} ({conf}%)': 'இணைப்பில்லா சோதனை: {name} ({conf}%)',
+  'Offline check: not a crop the model knows': 'இணைப்பில்லா சோதனை: மாதிரிக்குத் தெரிந்த பயிர் இல்லை',
+  'Offline check: not sure. Retake in daylight with one leaf filling the frame.': 'இணைப்பில்லா சோதனை: உறுதியில்லை. பகல் வெளிச்சத்தில் ஒரு இலை முழுவதும் தெரியும்படி மீண்டும் எடுங்கள்.',
+  'Checked on this phone. The full result with advice and pests comes when the laptop is reachable.': 'இந்தக் கைபேசியில் சோதிக்கப்பட்டது. ஆலோசனையும் பூச்சி சோதனையும் உள்ள முழு முடிவு லேப்டாப் கிடைக்கும்போது வரும்.',
 };
