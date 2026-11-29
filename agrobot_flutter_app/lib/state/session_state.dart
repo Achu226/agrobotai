@@ -33,6 +33,7 @@ class SessionState extends ChangeNotifier {
     autoRead = _prefs.getBool(_kAutoRead) ?? false;
     gardenMode = _prefs.getBool(_kGarden) ?? false;
     autoSpeak = _prefs.getBool(_kAutoSpeak) ?? false;
+    largeText = _prefs.getBool(_kLargeText) ?? false;
   }
 
   static Future<SessionState> load({http.Client? httpClient, ServerFinder? findServer, ScanQueue? queue}) async =>
@@ -47,6 +48,7 @@ class SessionState extends ChangeNotifier {
   static const _kAutoRead = 'voice_auto_read';
   static const _kGarden = 'garden_mode';
   static const _kAutoSpeak = 'auto_speak_results';
+  static const _kLargeText = 'large_text';
 
   final SharedPreferences _prefs;
   final http.Client? _httpClient;
@@ -70,6 +72,9 @@ class SessionState extends ChangeNotifier {
 
   /// Read every new scan result aloud (for farmers who find reading hard).
   late bool autoSpeak;
+
+  /// Bigger, bold, black-on-white text for farmers who see poorly.
+  late bool largeText;
   String? _token;
   AppUser? user;
   ServerHealth? health;
@@ -106,6 +111,12 @@ class SessionState extends ChangeNotifier {
   Future<void> setVoiceEngine(String engine) async {
     voiceEngine = engine;
     await _prefs.setString(_kVoiceEngine, engine);
+    notifyListeners();
+  }
+
+  Future<void> setLargeText(bool value) async {
+    largeText = value;
+    await _prefs.setBool(_kLargeText, value);
     notifyListeners();
   }
 

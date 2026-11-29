@@ -4,9 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'widgets/common.dart';
 
 /// App-wide look: large, high-contrast text and buttons for farmers reading in sunlight, in a green theme.
-ThemeData agrobotTheme(BuildContext context) {
+/// [highContrast]: black text on white, for farmers who see poorly (goes with the large-text setting).
+ThemeData agrobotTheme(BuildContext context, {bool highContrast = false}) {
   final scheme = ColorScheme.fromSeed(seedColor: kGreen, primary: kGreen, surface: Colors.white);
-  final text = GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme).apply(bodyColor: const Color(0xFF1C2B1E));
+  final text = GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme).apply(
+      bodyColor: highContrast ? Colors.black : const Color(0xFF1C2B1E), displayColor: highContrast ? Colors.black : null);
   final round = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
   const bigLabel = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
   const minSize = Size(64, 52);
@@ -14,7 +16,7 @@ ThemeData agrobotTheme(BuildContext context) {
     useMaterial3: true,
     colorScheme: scheme,
     textTheme: text,
-    scaffoldBackgroundColor: const Color(0xFFF3F7F1),
+    scaffoldBackgroundColor: highContrast ? Colors.white : const Color(0xFFF3F7F1),
     materialTapTargetSize: MaterialTapTargetSize.padded,
     appBarTheme: AppBarTheme(
       backgroundColor: kDarkGreen,
@@ -56,8 +58,9 @@ ThemeData agrobotTheme(BuildContext context) {
 }
 
 /// Text 10% larger than the phone's own setting (capped so layouts still fit).
-Widget largerText(BuildContext context, Widget? child) {
+Widget largerText(BuildContext context, Widget? child, {bool big = false}) {
   final mq = MediaQuery.of(context);
-  final scale = (mq.textScaler.scale(1) * 1.1).clamp(1.0, 1.6);
-  return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(scale)), child: child ?? const SizedBox.shrink());
+  final scale = big ? (mq.textScaler.scale(1) * 1.35).clamp(1.35, 2.0) : (mq.textScaler.scale(1) * 1.1).clamp(1.0, 1.6);
+  return MediaQuery(
+      data: mq.copyWith(textScaler: TextScaler.linear(scale), boldText: big || mq.boldText), child: child ?? const SizedBox.shrink());
 }

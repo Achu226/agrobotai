@@ -51,6 +51,7 @@ class AgrobotApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final language = context.watch<SessionState>().language;
+    final big = context.watch<SessionState>().largeText;
     return MaterialApp(
       title: 'AGROBOTAI',
       // The language picker switches the whole app; untranslated languages show English UI text
@@ -58,8 +59,8 @@ class AgrobotApp extends StatelessWidget {
       supportedLocales: [for (final code in translatedLanguages) Locale(code)],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
-      theme: agrobotTheme(context),
-      builder: largerText,
+      theme: agrobotTheme(context, highContrast: big),
+      builder: (context, child) => largerText(context, child, big: big),
       home: const AuthGate(),
     );
   }

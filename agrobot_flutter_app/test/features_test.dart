@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:agrobot_flutter_app/main.dart';
+import 'package:flutter/material.dart';
 import 'package:agrobot_flutter_app/screens/plots_screen.dart';
 import 'package:agrobot_flutter_app/services/api_client.dart';
 import 'package:agrobot_flutter_app/services/scan_queue.dart';
@@ -129,4 +130,20 @@ void main() {
     expect(find.text('My scans'), findsNothing);
   });
 
+
+  testWidgets('large-text button makes all text bigger and is remembered', (tester) async {
+    final s = await signedIn(RecordingClient((r) => r.url.path == '/api/v1/auth/me'
+        ? jsonResponse({'user': {'id': 1, 'username': 'ravi', 'role': 'farmer', 'full_name': 'Ravi'}})
+        : jsonResponse({'scans': [], 'alerts': []})));
+    await tester.pumpWidget(ChangeNotifierProvider<SessionState>.value(value: s, child: const AgrobotApp()));
+    await tester.pump(const Duration(milliseconds: 200));
+    double scale() => MediaQuery.of(tester.element(find.byIcon(Icons.text_increase).first)).textScaler.scale(1);
+    final before = scale();
+    await tester.tap(find.byIcon(Icons.text_increase).first);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(s.largeText, isTrue);
+    expect(MediaQuery.of(tester.element(find.byIcon(Icons.text_decrease).first)).textScaler.scale(1), greaterThan(before));
+    final again = await SessionState.load(httpClient: RecordingClient((_) => jsonResponse({})).client);
+    expect(again.largeText, isTrue);
+  });
 }

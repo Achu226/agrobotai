@@ -41,6 +41,11 @@ AppBar _appBar(BuildContext context, String subtitle) {
             messenger.showSnackBar(SnackBar(content: Text(text)));
           },
         ),
+      IconButton(
+        tooltip: context.tr(s.largeText ? 'Normal text' : 'Large text'),
+        icon: Icon(s.largeText ? Icons.text_decrease : Icons.text_increase),
+        onPressed: () => s.setLargeText(!s.largeText),
+      ),
       const LanguageMenu(color: Colors.white),
       IconButton(tooltip: context.tr('Sign out'), icon: const Icon(Icons.logout), onPressed: () => s.signOut()),
     ],
