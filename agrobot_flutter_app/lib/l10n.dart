@@ -36,9 +36,11 @@ const _ta = <String, String>{
   // login
   'Crop disease & pest detection': 'பயிர் நோய் மற்றும் பூச்சி கண்டறிதல்',
   'Change': 'மாற்று',
-  'Server changed — please sign in to the new server.': 'சர்வர் மாறியது — புதிய சர்வரில் மீண்டும் உள்நுழையவும்.',
+  'Server changed — please sign in to the new server.':
+      'சர்வர் மாறியது — புதிய சர்வரில் மீண்டும் உள்நுழையவும்.',
   'Search Wi-Fi for the server': 'Wi-Fi-யில் சர்வரைத் தேடு',
-  'Looking for the AGROBOTAI laptop on this Wi-Fi…': 'இந்த Wi-Fi-யில் AGROBOTAI லேப்டாப்பைத் தேடுகிறது…',
+  'Looking for the AGROBOTAI laptop on this Wi-Fi…':
+      'இந்த Wi-Fi-யில் AGROBOTAI லேப்டாப்பைத் தேடுகிறது…',
   'Checking server…': 'சர்வரைச் சரிபார்க்கிறது…',
   'Server reachable': 'சர்வர் இணைந்தது',
   'disease model': 'நோய் மாடல்',
@@ -55,12 +57,14 @@ const _ta = <String, String>{
   'Sign in': 'உள்நுழை',
   'I already have an account': 'எனக்கு ஏற்கனவே கணக்கு உள்ளது',
   'New farmer? Create an account': 'புதிய விவசாயியா? கணக்கை உருவாக்குங்கள்',
-  'Administrator accounts are created on the server laptop.': 'நிர்வாகி கணக்குகள் சர்வர் லேப்டாப்பில் உருவாக்கப்படும்.',
+  'Administrator accounts are created on the server laptop.':
+      'நிர்வாகி கணக்குகள் சர்வர் லேப்டாப்பில் உருவாக்கப்படும்.',
   'At least 3 characters': 'குறைந்தது 3 எழுத்துகள்',
   'At least 8 characters': 'குறைந்தது 8 எழுத்துகள்',
   'Enter your password': 'கடவுச்சொல்லை உள்ளிடவும்',
   // scan list, offline queue, plots
-  'No scan history yet. Capture a leaf image to begin.': 'இன்னும் ஸ்கேன் எதுவும் இல்லை. தொடங்க ஒரு இலையைப் படம் எடுக்கவும்.',
+  'No scan history yet. Capture a leaf image to begin.':
+      'இன்னும் ஸ்கேன் எதுவும் இல்லை. தொடங்க ஒரு இலையைப் படம் எடுக்கவும்.',
   'Could not load scans': 'ஸ்கேன்களை ஏற்ற முடியவில்லை',
   'Retry': 'மீண்டும் முயற்சி',
   'Crop not identified': 'பயிர் கண்டறியப்படவில்லை',
@@ -84,8 +88,10 @@ const _ta = <String, String>{
   'Improving': 'குணமடைகிறது',
   'Getting worse': 'மோசமடைகிறது',
   'No clear change': 'தெளிவான மாற்றம் இல்லை',
-  'Need 2 scans with a measured affected area to show a trend.': 'போக்கைக் காட்ட, பாதிப்பு அளவிடப்பட்ட 2 ஸ்கேன்கள் தேவை.',
-  'Affected leaf area: {first}% → {last}%': 'பாதிக்கப்பட்ட இலைப் பகுதி: {first}% → {last}%',
+  'Need 2 scans with a measured affected area to show a trend.':
+      'போக்கைக் காட்ட, பாதிப்பு அளவிடப்பட்ட 2 ஸ்கேன்கள் தேவை.',
+  'Affected leaf area: {first}% → {last}%':
+      'பாதிக்கப்பட்ட இலைப் பகுதி: {first}% → {last}%',
   '{n} scans': '{n} ஸ்கேன்கள்',
   // scanner
   'Scan a leaf': 'இலையை ஸ்கேன் செய்',
@@ -104,12 +110,14 @@ const _ta = <String, String>{
   'Camera permission is blocked. Open Settings → Permissions → Camera → Allow, then come back.':
       'கேமரா அனுமதி தடுக்கப்பட்டுள்ளது. அமைப்புகள் → அனுமதிகள் → கேமரா → அனுமதி என்பதைத் திறந்து, பிறகு திரும்பி வாருங்கள்.',
   'No camera was found on this device.': 'இந்தச் சாதனத்தில் கேமரா இல்லை.',
-  'fill the frame with one leaf, in daylight, and hold steady.': 'ஒரு இலை முழுவதும் தெரியும்படி, பகல் வெளிச்சத்தில், அசையாமல் பிடிக்கவும்.',
+  'fill the frame with one leaf, in daylight, and hold steady.':
+      'ஒரு இலை முழுவதும் தெரியும்படி, பகல் வெளிச்சத்தில், அசையாமல் பிடிக்கவும்.',
   'Gallery': 'கேலரி',
   'Capturing…': 'படம் எடுக்கிறது…',
   'Capture': 'படம் எடு',
   'Scan another leaf': 'இன்னொரு இலையை ஸ்கேன் செய்',
-  'Photo not usable — please retake': 'புகைப்படம் பயன்படவில்லை — மீண்டும் எடுக்கவும்',
+  'Photo not usable — please retake':
+      'புகைப்படம் பயன்படவில்லை — மீண்டும் எடுக்கவும்',
   'AI model unavailable on the server': 'சர்வரில் AI மாடல் கிடைக்கவில்லை',
   'Server timed out': 'சர்வர் பதில் தாமதமானது',
   'Signed out': 'வெளியேற்றப்பட்டீர்கள்',
@@ -120,16 +128,21 @@ const _ta = <String, String>{
   'The laptop could not be reached. This photo is saved on the phone and will be analysed automatically when the laptop is reachable — see My scans.':
       'லேப்டாப்பை அடைய முடியவில்லை. இந்தப் புகைப்படம் போனில் சேமிக்கப்பட்டுள்ளது; லேப்டாப் கிடைத்ததும் தானாகப் பகுப்பாய்வு செய்யப்படும் — "என் ஸ்கேன்கள்" பார்க்கவும்.',
   'Done': 'முடிந்தது',
-  'Imported photo (capture time unknown)': 'தேர்ந்தெடுத்த புகைப்படம் (எடுத்த நேரம் தெரியவில்லை)',
+  'Imported photo (capture time unknown)':
+      'தேர்ந்தெடுத்த புகைப்படம் (எடுத்த நேரம் தெரியவில்லை)',
   'Captured {time}': 'எடுத்த நேரம் {time}',
   'Crop (optional)': 'பயிர் (விருப்பம்)',
-  'Disease model supports Tomato, Potato and Bell Pepper': 'நோய் மாடல் தக்காளி, உருளைக்கிழங்கு, குடைமிளகாய் ஆகியவற்றை மட்டும் ஆதரிக்கிறது',
+  'Disease model supports Tomato, Potato and Bell Pepper':
+      'நோய் மாடல் தக்காளி, உருளைக்கிழங்கு, குடைமிளகாய் ஆகியவற்றை மட்டும் ஆதரிக்கிறது',
   'Let the model decide': 'மாடலே முடிவு செய்யட்டும்',
   'Plot / plant name (optional)': 'நிலம் / செடி பெயர் (விருப்பம்)',
-  'Use the same name each time to track recovery': 'குணமடைவதைக் கண்காணிக்க ஒவ்வொரு முறையும் அதே பெயரைப் பயன்படுத்தவும்',
+  'Use the same name each time to track recovery':
+      'குணமடைவதைக் கண்காணிக்க ஒவ்வொரு முறையும் அதே பெயரைப் பயன்படுத்தவும்',
   'Analysing…': 'பகுப்பாய்வு செய்கிறது…',
-  'Uploading photo and running the AI models on the laptop…': 'புகைப்படத்தைப் பதிவேற்றி, லேப்டாப்பில் AI மாடல்களை இயக்குகிறது…',
-  'The first analysis after starting the server can take up to a minute.': 'சர்வர் தொடங்கிய பின் முதல் பகுப்பாய்வுக்கு ஒரு நிமிடம் வரை ஆகலாம்.',
+  'Uploading photo and running the AI models on the laptop…':
+      'புகைப்படத்தைப் பதிவேற்றி, லேப்டாப்பில் AI மாடல்களை இயக்குகிறது…',
+  'The first analysis after starting the server can take up to a minute.':
+      'சர்வர் தொடங்கிய பின் முதல் பகுப்பாய்வுக்கு ஒரு நிமிடம் வரை ஆகலாம்.',
   'Retake': 'மீண்டும் எடு',
   'Analyze': 'பகுப்பாய்வு செய்',
   'Tomato': 'தக்காளி',
@@ -150,17 +163,20 @@ const _ta = <String, String>{
   'Report unavailable': 'அறிக்கை கிடைக்கவில்லை',
   'Show AI focus heatmap (Grad-CAM)': 'AI கவனித்த பகுதியைக் காட்டு (Grad-CAM)',
   'Photo could not be loaded': 'புகைப்படத்தை ஏற்ற முடியவில்லை',
-  'No photo stored for this scan': 'இந்த ஸ்கேனுக்குப் புகைப்படம் சேமிக்கப்படவில்லை',
+  'No photo stored for this scan':
+      'இந்த ஸ்கேனுக்குப் புகைப்படம் சேமிக்கப்படவில்லை',
   'This analysis attempt failed': 'இந்தப் பகுப்பாய்வு முயற்சி தோல்வியடைந்தது',
   'Result not available': 'முடிவு கிடைக்கவில்லை',
   'Disease (leaf classifier)': 'நோய் (இலை வகைப்படுத்தி)',
   'State': 'நிலை',
   'Model prediction': 'மாடல் கணிப்பு',
   'Model version': 'மாடல் பதிப்பு',
-  'Insect pests (whole-image classifier)': 'பூச்சிகள் (முழுப் படம் வகைப்படுத்தி)',
+  'Insect pests (whole-image classifier)':
+      'பூச்சிகள் (முழுப் படம் வகைப்படுத்தி)',
   'Result': 'முடிவு',
   'Top model guess': 'மாடலின் முதல் யூகம்',
-  'This model cannot locate or count insects — no boxes are drawn.': 'இந்த மாடல் பூச்சிகளின் இடத்தைக் காட்டவோ எண்ணவோ முடியாது.',
+  'This model cannot locate or count insects — no boxes are drawn.':
+      'இந்த மாடல் பூச்சிகளின் இடத்தைக் காட்டவோ எண்ணவோ முடியாது.',
   'Severity & health index': 'தீவிரம் & ஆரோக்கியக் குறியீடு',
   'Affected leaf area': 'பாதிக்கப்பட்ட இலைப் பகுதி',
   'Not applicable': 'பொருந்தாது',
@@ -184,11 +200,15 @@ const _ta = <String, String>{
   'failed': 'தோல்வி',
   // advice
   'Advice': 'ஆலோசனை',
-  'No disease or pest was confirmed, so no treatment advice is needed.': 'நோயோ பூச்சியோ உறுதிசெய்யப்படவில்லை, எனவே சிகிச்சை ஆலோசனை தேவையில்லை.',
-  'Writing advice in {lang}… the laptop AI can take up to a minute.': '{lang} மொழியில் ஆலோசனை எழுதுகிறது… லேப்டாப் AI-க்கு ஒரு நிமிடம் வரை ஆகலாம்.',
+  'No disease or pest was confirmed, so no treatment advice is needed.':
+      'நோயோ பூச்சியோ உறுதிசெய்யப்படவில்லை, எனவே சிகிச்சை ஆலோசனை தேவையில்லை.',
+  'Writing advice in {lang}… the laptop AI can take up to a minute.':
+      '{lang} மொழியில் ஆலோசனை எழுதுகிறது… லேப்டாப் AI-க்கு ஒரு நிமிடம் வரை ஆகலாம்.',
   'Advice not available': 'ஆலோசனை கிடைக்கவில்லை',
-  'AI advisor offline — general guidance only': 'AI ஆலோசகர் இயங்கவில்லை — பொதுவான வழிகாட்டல் மட்டும்',
-  'Source: built-in rule book (not specific to this scan)': 'ஆதாரம்: உள்ளமைந்த விதிப் புத்தகம் (இந்த ஸ்கேனுக்கு மட்டுமானது அல்ல)',
+  'AI advisor offline — general guidance only':
+      'AI ஆலோசகர் இயங்கவில்லை — பொதுவான வழிகாட்டல் மட்டும்',
+  'Source: built-in rule book (not specific to this scan)':
+      'ஆதாரம்: உள்ளமைந்த விதிப் புத்தகம் (இந்த ஸ்கேனுக்கு மட்டுமானது அல்ல)',
   'Written by the laptop AI ({model}) in {s} s from the findings above. Check with your agriculture officer before spraying.':
       'மேலே உள்ள முடிவுகளிலிருந்து லேப்டாப் AI ({model}) {s} வினாடியில் எழுதியது. தெளிப்பதற்கு முன் உங்கள் வேளாண் அலுவலரிடம் கேட்கவும்.',
   'Listen': 'கேள்',
@@ -219,26 +239,33 @@ const _ta = <String, String>{
   'Voice settings': 'குரல் அமைப்புகள்',
   'Voice': 'குரல்',
   'Offline voice (laptop)': 'ஆஃப்லைன் குரல் (லேப்டாப்)',
-  'Runs on the laptop GPU — works without internet': 'லேப்டாப் GPU-வில் இயங்கும் — இணையம் தேவையில்லை',
+  'Runs on the laptop GPU — works without internet':
+      'லேப்டாப் GPU-வில் இயங்கும் — இணையம் தேவையில்லை',
   'Natural voice (internet)': 'இயல்பான குரல் (இணையம்)',
-  'Microsoft neural voices — needs internet on the laptop': 'Microsoft குரல்கள் — லேப்டாப்பில் இணையம் தேவை',
+  'Microsoft neural voices — needs internet on the laptop':
+      'Microsoft குரல்கள் — லேப்டாப்பில் இணையம் தேவை',
   'Automatic': 'தானியங்கி',
-  'Natural voice when online, offline voice otherwise': 'இணையம் இருந்தால் இயல்பான குரல், இல்லையெனில் ஆஃப்லைன் குரல்',
+  'Natural voice when online, offline voice otherwise':
+      'இணையம் இருந்தால் இயல்பான குரல், இல்லையெனில் ஆஃப்லைன் குரல்',
   'Read answers aloud automatically': 'பதில்களைத் தானாக வாசித்துக் காட்டு',
   'Using your latest scan': 'உங்கள் கடைசி ஸ்கேனைப் பயன்படுத்துகிறது',
   'About scan #{id}': 'ஸ்கேன் #{id} பற்றி',
   'General question (no scan)': 'பொதுவான கேள்வி (ஸ்கேன் இல்லை)',
   'Use my latest scan': 'என் கடைசி ஸ்கேனைப் பயன்படுத்து',
   'Ask anything about scan #{id}.': 'ஸ்கேன் #{id} பற்றி எதையும் கேளுங்கள்.',
-  'Ask the farm advisor anything about your crop.': 'உங்கள் பயிர் பற்றி பண்ணை ஆலோசகரிடம் எதையும் கேளுங்கள்.',
+  'Ask the farm advisor anything about your crop.':
+      'உங்கள் பயிர் பற்றி பண்ணை ஆலோசகரிடம் எதையும் கேளுங்கள்.',
   'Type or tap the mic and speak in Tamil, English or any of the 12 languages. Tap the speaker on an answer to hear it.':
       'தட்டச்சு செய்யுங்கள் அல்லது மைக்கை அழுத்தி தமிழ், ஆங்கிலம் அல்லது 12 மொழிகளில் ஏதாவது ஒன்றில் பேசுங்கள். பதிலைக் கேட்க ஸ்பீக்கரை அழுத்தவும்.',
   'Thinking…': 'யோசிக்கிறது…',
-  'Listening… {s}s — tap the mic again when you finish': 'கேட்கிறது… {s} வி — முடித்ததும் மைக்கை மீண்டும் அழுத்தவும்',
-  'Understanding your voice on the laptop…': 'லேப்டாப்பில் உங்கள் குரலைப் புரிந்துகொள்கிறது…',
+  'Listening… {s}s — tap the mic again when you finish':
+      'கேட்கிறது… {s} வி — முடித்ததும் மைக்கை மீண்டும் அழுத்தவும்',
+  'Understanding your voice on the laptop…':
+      'லேப்டாப்பில் உங்கள் குரலைப் புரிந்துகொள்கிறது…',
   'Stop and send': 'நிறுத்தி அனுப்பு',
   'Ask by voice': 'குரலில் கேள்',
-  'Type or speak your question…': 'கேள்வியைத் தட்டச்சு செய்யவும் அல்லது பேசவும்…',
+  'Type or speak your question…':
+      'கேள்வியைத் தட்டச்சு செய்யவும் அல்லது பேசவும்…',
   'Advisor unavailable': 'ஆலோசகர் கிடைக்கவில்லை',
   'Laptop AI': 'லேப்டாப் AI',
   'first words': 'முதல் வார்த்தைகள்',
@@ -252,14 +279,16 @@ const _ta = <String, String>{
   'Rain (now)': 'மழை (இப்போது)',
   'Wind': 'காற்று',
   'Conditions': 'வானிலை நிலை',
-  'Source: {provider} • fetched {time}': 'ஆதாரம்: {provider} • பெற்ற நேரம் {time}',
+  'Source: {provider} • fetched {time}':
+      'ஆதாரம்: {provider} • பெற்ற நேரம் {time}',
   'Next 3 days': 'அடுத்த 3 நாட்கள்',
   'rain chance': 'மழை வாய்ப்பு',
   'Disease risk from weather': 'வானிலையால் நோய் அபாயம்',
   'Highest risk': 'அதிக அபாயம்',
   'Risk is a rule-based estimate from temperature, humidity and rain; it is not a diagnosis.':
       'இந்த அபாயம் வெப்பநிலை, ஈரப்பதம், மழை ஆகியவற்றிலிருந்து கணிக்கப்பட்ட மதிப்பீடு; இது நோய் கண்டறிதல் அல்ல.',
-  'Enter a location to fetch the current weather.': 'தற்போதைய வானிலையைப் பெற இடத்தை உள்ளிடவும்.',
+  'Enter a location to fetch the current weather.':
+      'தற்போதைய வானிலையைப் பெற இடத்தை உள்ளிடவும்.',
   'Clear sky': 'தெளிவான வானம்',
   'Mainly clear': 'பெரும்பாலும் தெளிவு',
   'Partly cloudy': 'ஓரளவு மேகமூட்டம்',
@@ -286,7 +315,8 @@ const _ta = <String, String>{
   'Potassium (K)': 'சாம்பல்சத்து (K)',
   'Soil moisture (raw ADC)': 'மண் ஈரப்பதம் (மூல மதிப்பு)',
   'Sensor status unavailable': 'சென்சார் நிலை கிடைக்கவில்லை',
-  'Sensor link not set up on the laptop yet': 'லேப்டாப்பில் சென்சார் இணைப்பு இன்னும் அமைக்கப்படவில்லை',
+  'Sensor link not set up on the laptop yet':
+      'லேப்டாப்பில் சென்சார் இணைப்பு இன்னும் அமைக்கப்படவில்லை',
   'No sensor gateway has sent data yet. Values are shown only after a real reading arrives.':
       'எந்த சென்சாரும் இன்னும் தரவு அனுப்பவில்லை. உண்மையான அளவீடு வந்த பிறகே மதிப்புகள் காட்டப்படும்.',
   'Soil readings describe growing conditions; they cannot by themselves diagnose a leaf disease.':
@@ -298,7 +328,8 @@ const _ta = <String, String>{
       '{s} வினாடிக்கு மேல் தரவு இல்லை — கீழே உள்ளவை கடைசியாகப் பெற்ற மதிப்புகள், நேரடி அல்ல.',
   'Not reported': 'அனுப்பப்படவில்லை',
   'Show last 24 hours': 'கடந்த 24 மணிநேரத்தைக் காட்டு',
-  'Not enough readings in the last 24 hours to draw a trend.': 'கடந்த 24 மணிநேரத்தில் போக்கைக் காட்டப் போதுமான அளவீடுகள் இல்லை.',
+  'Not enough readings in the last 24 hours to draw a trend.':
+      'கடந்த 24 மணிநேரத்தில் போக்கைக் காட்டப் போதுமான அளவீடுகள் இல்லை.',
   '{n} readings in the last 24 hours': 'கடந்த 24 மணிநேரத்தில் {n} அளவீடுகள்',
   '{n} s ago': '{n} வினாடி முன்',
   '{n} min ago': '{n} நிமிடம் முன்',
@@ -315,7 +346,8 @@ const _ta = <String, String>{
       'காற்று வெப்பநிலை மிக அதிகம் ({device}: {value} °C). மாலையில் நீர் பாய்ச்சி, வாடுதலைக் கவனிக்கவும்.',
   'Cool and very humid ({value}% humidity at {device}): high risk of blight. Inspect the leaves today.':
       'குளிர்ந்த, மிக ஈரமான வானிலை ({device}: ஈரப்பதம் {value}%): கருகல் நோய் அபாயம் அதிகம். இன்றே இலைகளைச் சரிபார்க்கவும்.',
-  'Sensor {device} has sent no data for {value} min.': 'சென்சார் {device} {value} நிமிடங்களாகத் தரவு அனுப்பவில்லை.',
+  'Sensor {device} has sent no data for {value} min.':
+      'சென்சார் {device} {value} நிமிடங்களாகத் தரவு அனுப்பவில்லை.',
   // weather app view
   'Today': 'இன்று',
   'Tomorrow': 'நாளை',
@@ -335,16 +367,20 @@ const _ta = <String, String>{
       'மண் உலர்ந்துள்ளது ({moisture}%), மழை எதிர்பார்க்கப்படவில்லை — இன்றே நீர் பாய்ச்சவும்.',
   'Soil is dry ({moisture}%) but {rain} mm of rain is expected in 2 days — water lightly only if plants wilt.':
       'மண் உலர்ந்துள்ளது ({moisture}%), ஆனால் 2 நாட்களில் {rain} மி.மீ. மழை எதிர்பார்க்கப்படுகிறது — செடிகள் வாடினால் மட்டும் சிறிது நீர் பாய்ச்சவும்.',
-  'Soil moisture is getting low ({moisture}%) — water this evening.': 'மண் ஈரப்பதம் குறைந்து வருகிறது ({moisture}%) — இன்று மாலை நீர் பாய்ச்சவும்.',
+  'Soil moisture is getting low ({moisture}%) — water this evening.':
+      'மண் ஈரப்பதம் குறைந்து வருகிறது ({moisture}%) — இன்று மாலை நீர் பாய்ச்சவும்.',
   'Rain is expected ({rain} mm in 2 days) — skip watering. Soil moisture is {moisture}%.':
       'மழை எதிர்பார்க்கப்படுகிறது (2 நாட்களில் {rain} மி.மீ.) — நீர் பாய்ச்ச வேண்டாம். மண் ஈரப்பதம் {moisture}%.',
-  'Soil moisture is good ({moisture}%) — no watering needed now.': 'மண் ஈரப்பதம் போதுமானது ({moisture}%) — இப்போது நீர் பாய்ச்சத் தேவையில்லை.',
+  'Soil moisture is good ({moisture}%) — no watering needed now.':
+      'மண் ஈரப்பதம் போதுமானது ({moisture}%) — இப்போது நீர் பாய்ச்சத் தேவையில்லை.',
   'Soil is waterlogged ({moisture}%) — do not water; drain the extra water.':
       'மண்ணில் நீர் தேங்கியுள்ளது ({moisture}%) — நீர் பாய்ச்ச வேண்டாம்; அதிக நீரை வடிக்கவும்.',
   'No soil sensor connected. {rain} mm of rain is expected in the next 2 days — you can probably skip watering.':
       'மண் சென்சார் இணைக்கப்படவில்லை. அடுத்த 2 நாட்களில் {rain} மி.மீ. மழை எதிர்பார்க்கப்படுகிறது — பெரும்பாலும் நீர் பாய்ச்சத் தேவையில்லை.',
-  'No soil sensor connected — check the soil by hand before watering.': 'மண் சென்சார் இணைக்கப்படவில்லை — நீர் பாய்ச்சும் முன் மண்ணைக் கையால் தொட்டுப் பார்க்கவும்.',
-  'Rain forecast, today + tomorrow: {rain} mm (chance up to {chance}%).': 'மழை முன்னறிவிப்பு, இன்று + நாளை: {rain} மி.மீ. (வாய்ப்பு {chance}% வரை).',
+  'No soil sensor connected — check the soil by hand before watering.':
+      'மண் சென்சார் இணைக்கப்படவில்லை — நீர் பாய்ச்சும் முன் மண்ணைக் கையால் தொட்டுப் பார்க்கவும்.',
+  'Rain forecast, today + tomorrow: {rain} mm (chance up to {chance}%).':
+      'மழை முன்னறிவிப்பு, இன்று + நாளை: {rain} மி.மீ. (வாய்ப்பு {chance}% வரை).',
   // farm diary
   'Diary': 'குறிப்பேடு',
   'Spray': 'மருந்து தெளிப்பு',
@@ -356,7 +392,8 @@ const _ta = <String, String>{
   'Note': 'குறிப்பு',
   'Farm diary reminder': 'பண்ணை நாட்குறிப்பு நினைவூட்டல்',
   'Saved in the farm diary': 'பண்ணை நாட்குறிப்பில் சேமிக்கப்பட்டது',
-  'Reminder set for {date} 8:00': '{date} காலை 8:00-க்கு நினைவூட்டல் அமைக்கப்பட்டது',
+  'Reminder set for {date} 8:00':
+      '{date} காலை 8:00-க்கு நினைவூட்டல் அமைக்கப்பட்டது',
   'Reminder date has passed': 'நினைவூட்டல் தேதி கடந்துவிட்டது',
   'Delete this diary entry?': 'இந்தக் குறிப்பை நீக்கவா?',
   'Cancel': 'ரத்து',
@@ -374,7 +411,8 @@ const _ta = <String, String>{
   'Cost (₹)': 'செலவு (₹)',
   'Done on': 'செய்த தேதி',
   'Add a reminder (optional)': 'நினைவூட்டல் சேர் (விருப்பம்)',
-  'Enter the plot name, and the cost as a number (or leave it empty).': 'நிலத்தின் பெயரை உள்ளிடவும்; செலவை எண்ணாக உள்ளிடவும் (அல்லது காலியாக விடவும்).',
+  'Enter the plot name, and the cost as a number (or leave it empty).':
+      'நிலத்தின் பெயரை உள்ளிடவும்; செலவை எண்ணாக உள்ளிடவும் (அல்லது காலியாக விடவும்).',
   'Saving…': 'சேமிக்கிறது…',
   'Save': 'சேமி',
   // disease & pest guide
@@ -394,7 +432,8 @@ const _ta = <String, String>{
   'General guidance from verified sources. Follow the product label and your agriculture officer before using any chemical.':
       'சரிபார்க்கப்பட்ட மூலங்களிலிருந்து பொதுவான வழிகாட்டல். எந்த ரசாயனத்தையும் பயன்படுத்தும் முன் லேபிளையும் வேளாண் அலுவலர் அறிவுரையையும் பின்பற்றவும்.',
   // field model: other plants
-  'Not tomato, potato or bell pepper': 'தக்காளி, உருளைக்கிழங்கு, குடைமிளகாய் அல்ல',
+  'Not tomato, potato or bell pepper':
+      'தக்காளி, உருளைக்கிழங்கு, குடைமிளகாய் அல்ல',
   'This leaf does not look like Tomato, Potato, Bell Pepper - the only crops the disease model knows - so no diagnosis was made.':
       'இந்த இலை தக்காளி, உருளைக்கிழங்கு அல்லது குடைமிளகாய் போலத் தெரியவில்லை — நோய் மாடல் இந்த மூன்று பயிர்களை மட்டுமே அறியும் — எனவே நோய் கண்டறியப்படவில்லை.',
   'not a supported crop': 'ஆதரிக்கப்படாத பயிர்',
@@ -411,14 +450,17 @@ const _ta = <String, String>{
   'Running for': 'இயங்கும் நேரம்',
   '{h} h {m} min': '{h} மணி {m} நிமி',
   'Device warning': 'சாதன எச்சரிக்கை',
-  'Low voltage right now. Use a 5 V 3 A charger.': 'இப்போது மின்னழுத்தம் குறைவு. 5 V 3 A சார்ஜரைப் பயன்படுத்தவும்.',
+  'Low voltage right now. Use a 5 V 3 A charger.':
+      'இப்போது மின்னழுத்தம் குறைவு. 5 V 3 A சார்ஜரைப் பயன்படுத்தவும்.',
   'Low voltage happened since the Pi started. The charger may be weak.':
       'Pi தொடங்கியதிலிருந்து மின்னழுத்தம் குறைந்தது. சார்ஜர் பலவீனமாக இருக்கலாம்.',
-  'The Pi is too hot. Keep it in shade with air flow.': 'Pi மிகவும் சூடாக உள்ளது. நிழலிலும் காற்றோட்டத்திலும் வைக்கவும்.',
+  'The Pi is too hot. Keep it in shade with air flow.':
+      'Pi மிகவும் சூடாக உள்ளது. நிழலிலும் காற்றோட்டத்திலும் வைக்கவும்.',
   'Turn off Pi': 'Pi-ஐ அணை',
   'Turn off': 'அணை',
   'Turn off the Raspberry Pi?': 'Raspberry Pi-ஐ அணைக்கவா?',
-  'Scanning stops until someone plugs the Pi in again.': 'Pi-ஐ மீண்டும் மின்சாரத்தில் இணைக்கும் வரை ஸ்கேன் செய்ய முடியாது.',
+  'Scanning stops until someone plugs the Pi in again.':
+      'Pi-ஐ மீண்டும் மின்சாரத்தில் இணைக்கும் வரை ஸ்கேன் செய்ய முடியாது.',
   'The Raspberry Pi is turning off. Wait 20 seconds before unplugging it; plug it in again to start it.':
       'Raspberry Pi அணைகிறது. பிளக்கை எடுக்கும் முன் 20 வினாடிகள் காத்திருக்கவும்; மீண்டும் தொடங்க பிளக்கை இணைக்கவும்.',
   'Turns off by itself after {h} h without use. Plug it in again to start it.':
@@ -431,54 +473,78 @@ const _ta = <String, String>{
   'Raining': 'மழை பெய்கிறது',
   'Rain expected within 6 h': '6 மணி நேரத்திற்குள் மழை எதிர்பார்க்கப்படுகிறது',
   'Too windy (spray drifts)': 'காற்று அதிகம் (மருந்து பறந்துவிடும்)',
-  'Air too calm (fine spray drifts)': 'காற்று மிகக் குறைவு (நுண்ணிய துளிகள் மிதந்து செல்லும்)',
-  'Too hot (spray dries before it works)': 'வெப்பம் அதிகம் (மருந்து வேலை செய்யும் முன் உலர்ந்துவிடும்)',
+  'Air too calm (fine spray drifts)':
+      'காற்று மிகக் குறைவு (நுண்ணிய துளிகள் மிதந்து செல்லும்)',
+  'Too hot (spray dries before it works)':
+      'வெப்பம் அதிகம் (மருந்து வேலை செய்யும் முன் உலர்ந்துவிடும்)',
   'Wind not known': 'காற்றின் வேகம் தெரியவில்லை',
   'No forecast': 'முன்னறிவிப்பு இல்லை',
-  'No safe 2-hour spraying window in the next 24 hours.': 'அடுத்த 24 மணி நேரத்தில் 2 மணி நேர பாதுகாப்பான தெளிப்பு நேரம் இல்லை.',
+  'No safe 2-hour spraying window in the next 24 hours.':
+      'அடுத்த 24 மணி நேரத்தில் 2 மணி நேர பாதுகாப்பான தெளிப்பு நேரம் இல்லை.',
   'Best time: {day} {span}': 'சிறந்த நேரம்: {day} {span}',
   'Save in farm diary': 'பண்ணை நாட்குறிப்பில் சேமி',
   'Spray today': 'இன்று மருந்து தெளிக்கவும்',
   'Best spraying time: {span}': 'சிறந்த தெளிப்பு நேரம்: {span}',
-  'Checks: no rain for 6 h, wind 3–15 km/h, below 32 °C, daylight. Always follow the product label.': 'சோதனைகள்: 6 மணி நேரம் மழை இல்லை, காற்று 3–15 கி.மீ/மணி, 32 °C-க்கு கீழ், பகல் நேரம். எப்போதும் மருந்து லேபிளைப் பின்பற்றவும்.',
-  'Enter your village or town to plan spraying.': 'தெளிப்பைத் திட்டமிட உங்கள் கிராமம் அல்லது ஊரை உள்ளிடவும்.',
+  'Checks: no rain for 6 h, wind 3–15 km/h, below 32 °C, daylight. Always follow the product label.':
+      'சோதனைகள்: 6 மணி நேரம் மழை இல்லை, காற்று 3–15 கி.மீ/மணி, 32 °C-க்கு கீழ், பகல் நேரம். எப்போதும் மருந்து லேபிளைப் பின்பற்றவும்.',
+  'Enter your village or town to plan spraying.':
+      'தெளிப்பைத் திட்டமிட உங்கள் கிராமம் அல்லது ஊரை உள்ளிடவும்.',
   // market prices
   'Market prices': 'சந்தை விலை',
   'Where the money goes': 'பணம் எங்கே செல்கிறது',
-  'Remind me to scan again in 7 days': '7 நாட்களில் மீண்டும் ஸ்கேன் செய்ய நினைவூட்டு',
+  'Remind me to scan again in 7 days':
+      '7 நாட்களில் மீண்டும் ஸ்கேன் செய்ய நினைவூட்டு',
   'Scan the leaf again': 'இலையை மீண்டும் ஸ்கேன் செய்யவும்',
-  'Free expert help: Kisan Call Centre': 'இலவச நிபுணர் உதவி: கிசான் கால் சென்டர்',
-  'Toll-free, 6 am to 10 pm, in your language. Tell them the result above.': 'கட்டணமில்லா எண், காலை 6 முதல் இரவு 10 வரை, உங்கள் மொழியில். மேலே உள்ள முடிவை அவர்களிடம் சொல்லுங்கள்.',
+  'Free expert help: Kisan Call Centre':
+      'இலவச நிபுணர் உதவி: கிசான் கால் சென்டர்',
+  'Toll-free, 6 am to 10 pm, in your language. Tell them the result above.':
+      'கட்டணமில்லா எண், காலை 6 முதல் இரவு 10 வரை, உங்கள் மொழியில். மேலே உள்ள முடிவை அவர்களிடம் சொல்லுங்கள்.',
   'Copy number': 'எண்ணை நகலெடு',
-  'Number copied: paste it in the phone app': 'எண் நகலெடுக்கப்பட்டது: அழைப்பு செயலியில் ஒட்டவும்',
-  'Offline: showing the guide saved on this phone': 'இணைப்பு இல்லை: இந்த போனில் சேமித்த வழிகாட்டி காட்டப்படுகிறது',
+  'Number copied: paste it in the phone app':
+      'எண் நகலெடுக்கப்பட்டது: அழைப்பு செயலியில் ஒட்டவும்',
+  'Offline: showing the guide saved on this phone':
+      'இணைப்பு இல்லை: இந்த போனில் சேமித்த வழிகாட்டி காட்டப்படுகிறது',
   'Spray window: {span}': 'தெளிக்க ஏற்ற நேரம்: {span}',
-  'No safe spraying window in the next 24 h': 'அடுத்த 24 மணி நேரத்தில் தெளிக்க ஏற்ற நேரம் இல்லை',
+  'No safe spraying window in the next 24 h':
+      'அடுத்த 24 மணி நேரத்தில் தெளிக்க ஏற்ற நேரம் இல்லை',
   '{n} reminders today': 'இன்று {n} நினைவூட்டல்கள்',
   '{n} alerts': '{n} எச்சரிக்கைகள்',
   '1 alert': '1 எச்சரிக்கை',
   '1 reminder today': 'இன்று 1 நினைவூட்டல்',
   'Nothing needs attention': 'கவனிக்க வேண்டியது எதுவும் இல்லை',
-  '{name}: {n} confirmed scans near you': '{name}: உங்கள் அருகில் {n} உறுதியான ஸ்கேன்கள்',
-  'Last 7 days: {scans} scans • spent ₹{spent} • earned ₹{earned}': 'கடந்த 7 நாட்கள்: {scans} ஸ்கேன்கள் • செலவு ₹{spent} • வருவாய் ₹{earned}',
+  '{name}: {n} confirmed scans near you':
+      '{name}: உங்கள் அருகில் {n} உறுதியான ஸ்கேன்கள்',
+  'Last 7 days: {scans} scans • spent ₹{spent} • earned ₹{earned}':
+      'கடந்த 7 நாட்கள்: {scans} ஸ்கேன்கள் • செலவு ₹{spent} • வருவாய் ₹{earned}',
   'Your farm week': 'உங்கள் பண்ணை வாரம்',
-  'Open AGROBOTAI to see this week\'s scans, costs and reminders.': 'இந்த வாரத்தின் ஸ்கேன்கள், செலவுகள், நினைவூட்டல்களைப் பார்க்க AGROBOTAI-ஐத் திறக்கவும்.',
-  'The Raspberry Pi is very hot ({value} °C). Move it to shade or give it more air.': 'Raspberry Pi மிகவும் சூடாக உள்ளது ({value} °C). நிழலுக்கு மாற்றவும் அல்லது காற்றோட்டம் கொடுக்கவும்.',
-  'The Raspberry Pi is not getting enough power. Use its original power supply and a short cable.': 'Raspberry Pi-க்கு போதிய மின்சாரம் கிடைக்கவில்லை. அதன் அசல் அடாப்டரையும் குட்டையான கேபிளையும் பயன்படுத்தவும்.',
-  'Home garden mode (tap for farm mode)': 'வீட்டுத் தோட்ட முறை (பண்ணை முறைக்குத் தட்டவும்)',
-  'Farm mode (tap for home garden mode)': 'பண்ணை முறை (வீட்டுத் தோட்ட முறைக்குத் தட்டவும்)',
-  'Farm mode: field sizes in acres, market prices and fertilizer bags are shown.': 'பண்ணை முறை: ஏக்கர் அளவுகள், சந்தை விலை, உர மூட்டைகள் காட்டப்படும்.',
-  'Home garden mode: spray doses per litre for pots; market prices and fertilizer bags are hidden.': 'வீட்டுத் தோட்ட முறை: தொட்டிகளுக்கு லிட்டருக்கான தெளிப்பு அளவு; சந்தை விலை, உர மூட்டைகள் மறைக்கப்படும்.',
+  'Open AGROBOTAI to see this week\'s scans, costs and reminders.':
+      'இந்த வாரத்தின் ஸ்கேன்கள், செலவுகள், நினைவூட்டல்களைப் பார்க்க AGROBOTAI-ஐத் திறக்கவும்.',
+  'The Raspberry Pi is very hot ({value} °C). Move it to shade or give it more air.':
+      'Raspberry Pi மிகவும் சூடாக உள்ளது ({value} °C). நிழலுக்கு மாற்றவும் அல்லது காற்றோட்டம் கொடுக்கவும்.',
+  'The Raspberry Pi is not getting enough power. Use its original power supply and a short cable.':
+      'Raspberry Pi-க்கு போதிய மின்சாரம் கிடைக்கவில்லை. அதன் அசல் அடாப்டரையும் குட்டையான கேபிளையும் பயன்படுத்தவும்.',
+  'Home garden mode (tap for farm mode)':
+      'வீட்டுத் தோட்ட முறை (பண்ணை முறைக்குத் தட்டவும்)',
+  'Farm mode (tap for home garden mode)':
+      'பண்ணை முறை (வீட்டுத் தோட்ட முறைக்குத் தட்டவும்)',
+  'Farm mode: field sizes in acres, market prices and fertilizer bags are shown.':
+      'பண்ணை முறை: ஏக்கர் அளவுகள், சந்தை விலை, உர மூட்டைகள் காட்டப்படும்.',
+  'Home garden mode: spray doses per litre for pots; market prices and fertilizer bags are hidden.':
+      'வீட்டுத் தோட்ட முறை: தொட்டிகளுக்கு லிட்டருக்கான தெளிப்பு அளவு; சந்தை விலை, உர மூட்டைகள் மறைக்கப்படும்.',
   'Sprayer (litres)': 'தெளிப்பான் (லிட்டர்)',
   'First scan': 'முதல் ஸ்கேன்',
   'Latest scan': 'சமீபத்திய ஸ்கேன்',
   'Speak the note': 'குறிப்பைப் பேசிச் சொல்லுங்கள்',
-  'Listening… tap the microphone to stop': 'கேட்கிறது… நிறுத்த மைக்கைத் தட்டவும்',
+  'Listening… tap the microphone to stop':
+      'கேட்கிறது… நிறுத்த மைக்கைத் தட்டவும்',
   'Share records (Excel file)': 'பதிவுகளைப் பகிர் (Excel கோப்பு)',
   'Disease alerts near you': 'உங்கள் பகுதியில் நோய் எச்சரிக்கை',
-  'No disease or pest was confirmed near {place} in the last {days} days.': 'கடந்த {days} நாட்களில் {place} அருகில் நோய் அல்லது பூச்சி எதுவும் உறுதிசெய்யப்படவில்லை.',
-  '{n} confirmed scans • last on {date}': '{n} உறுதியான ஸ்கேன்கள் • கடைசியாக {date}',
-  'Found by other farmers near {place} in the last {days} days. Check your crop for the same signs.': 'கடந்த {days} நாட்களில் {place} அருகில் மற்ற விவசாயிகள் கண்டறிந்தவை. உங்கள் பயிரிலும் இதே அறிகுறிகள் உள்ளதா எனப் பாருங்கள்.',
+  'No disease or pest was confirmed near {place} in the last {days} days.':
+      'கடந்த {days} நாட்களில் {place} அருகில் நோய் அல்லது பூச்சி எதுவும் உறுதிசெய்யப்படவில்லை.',
+  '{n} confirmed scans • last on {date}':
+      '{n} உறுதியான ஸ்கேன்கள் • கடைசியாக {date}',
+  'Found by other farmers near {place} in the last {days} days. Check your crop for the same signs.':
+      'கடந்த {days} நாட்களில் {place} அருகில் மற்ற விவசாயிகள் கண்டறிந்தவை. உங்கள் பயிரிலும் இதே அறிகுறிகள் உள்ளதா எனப் பாருங்கள்.',
   'I sprayed this today': 'இன்று இதைத் தெளித்தேன்',
   'If sprayed today, harvest from': 'இன்று தெளித்தால், அறுவடை செய்யலாம்',
   'Safe to harvest': 'அறுவடை செய்யலாம்',
@@ -498,27 +564,35 @@ const _ta = <String, String>{
   'Spent': 'செலவு',
   'Earned': 'வருவாய்',
   'All plots': 'அனைத்து நிலங்கள்',
-  'Profit = money from sales − all costs written in the diary.': 'லாபம் = விற்பனை பணம் − நாட்குறிப்பில் எழுதிய அனைத்து செலவுகள்.',
+  'Profit = money from sales − all costs written in the diary.':
+      'லாபம் = விற்பனை பணம் − நாட்குறிப்பில் எழுதிய அனைத்து செலவுகள்.',
   'Fertilizer bag calculator': 'உர மூட்டை கணக்கீடு',
-  'Type the N-P-K (kg) from your Soil Health Card or agriculture officer.': 'மண் வள அட்டை அல்லது வேளாண் அலுவலர் கொடுத்த N-P-K (கிலோ) அளவை உள்ளிடவும்.',
+  'Type the N-P-K (kg) from your Soil Health Card or agriculture officer.':
+      'மண் வள அட்டை அல்லது வேளாண் அலுவலர் கொடுத்த N-P-K (கிலோ) அளவை உள்ளிடவும்.',
   'Dose is': 'அளவு',
   'kg per acre': 'ஏக்கருக்கு கிலோ',
   'kg per hectare': 'ஹெக்டேருக்கு கிலோ',
   'Field size (acres)': 'நில அளவு (ஏக்கர்)',
   'Calculate bags': 'மூட்டைகளை கணக்கிடு',
   'buy {n} bags': '{n} மூட்டை வாங்கவும்',
-  'Enter N, P and K as numbers (kg) and the field size in acres.': 'N, P, K அளவுகளை (கிலோ) எண்களாகவும், நில அளவை ஏக்கரிலும் உள்ளிடவும்.',
-  'DAP already gives {kg} kg more nitrogen than asked, so no urea is needed.': 'DAP ஏற்கனவே {kg} கிலோ அதிக நைட்ரஜன் தருகிறது, யூரியா தேவையில்லை.',
-  'All phosphorus from DAP, potash from MOP. Split urea into 2–3 doses as your officer advises.': 'பாஸ்பரஸ் முழுவதும் DAP, பொட்டாஷ் MOP மூலம். யூரியாவை அலுவலர் ஆலோசனைப்படி 2–3 முறையாக பிரித்து இடவும்.',
+  'Enter N, P and K as numbers (kg) and the field size in acres.':
+      'N, P, K அளவுகளை (கிலோ) எண்களாகவும், நில அளவை ஏக்கரிலும் உள்ளிடவும்.',
+  'DAP already gives {kg} kg more nitrogen than asked, so no urea is needed.':
+      'DAP ஏற்கனவே {kg} கிலோ அதிக நைட்ரஜன் தருகிறது, யூரியா தேவையில்லை.',
+  'All phosphorus from DAP, potash from MOP. Split urea into 2–3 doses as your officer advises.':
+      'பாஸ்பரஸ் முழுவதும் DAP, பொட்டாஷ் MOP மூலம். யூரியாவை அலுவலர் ஆலோசனைப்படி 2–3 முறையாக பிரித்து இடவும்.',
   'Onion': 'வெங்காயம்',
   'Paddy': 'நெல்',
   'Banana': 'வாழை',
   'Maize': 'மக்காச்சோளம்',
   'Coconut': 'தேங்காய்',
   'Grapes': 'திராட்சை',
-  'No prices published today for this crop in Tamil Nadu.': 'இன்று தமிழ்நாட்டில் இந்தப் பயிருக்கு விலை வெளியிடப்படவில்லை.',
-  'Price per quintal (100 kg). Source: Agmarknet, Government of India.': 'ஒரு குவிண்டால் (100 கிலோ) விலை. ஆதாரம்: அக்மார்க்நெட், இந்திய அரசு.',
-  'Market prices need a free data.gov.in API key. Register at data.gov.in and run scripts\\set_market_key.ps1.': 'சந்தை விலைக்கு data.gov.in இலவச API key தேவை. data.gov.in-ல் பதிவு செய்து scripts\\set_market_key.ps1 இயக்கவும்.',
+  'No prices published today for this crop in Tamil Nadu.':
+      'இன்று தமிழ்நாட்டில் இந்தப் பயிருக்கு விலை வெளியிடப்படவில்லை.',
+  'Price per quintal (100 kg). Source: Agmarknet, Government of India.':
+      'ஒரு குவிண்டால் (100 கிலோ) விலை. ஆதாரம்: அக்மார்க்நெட், இந்திய அரசு.',
+  'Market prices need a free data.gov.in API key. Register at data.gov.in and run scripts\\set_market_key.ps1.':
+      'சந்தை விலைக்கு data.gov.in இலவச API key தேவை. data.gov.in-ல் பதிவு செய்து scripts\\set_market_key.ps1 இயக்கவும்.',
   // crops of the 48-class model
   'Disease model supports: {crops}': 'நோய் மாடல் ஆதரிக்கும் பயிர்கள்: {crops}',
   'Apple': 'ஆப்பிள்',
@@ -537,40 +611,67 @@ const _ta = <String, String>{
   'Not a supported crop': 'ஆதரிக்கப்படாத பயிர்',
   'Ask an expert': 'நிபுணரிடம் கேளுங்கள்',
   'Your question to the expert': 'நிபுணருக்கு உங்கள் கேள்வி',
-  'An agriculture officer looks at your photo and answers here.': 'வேளாண் அலுவலர் உங்கள் படத்தைப் பார்த்து இங்கே பதில் தருவார்.',
-  'What do you see? Since when? What did you spray?': 'என்ன தெரிகிறது? எப்போதிலிருந்து? என்ன தெளித்தீர்கள்?',
+  'An agriculture officer looks at your photo and answers here.':
+      'வேளாண் அலுவலர் உங்கள் படத்தைப் பார்த்து இங்கே பதில் தருவார்.',
+  'What do you see? Since when? What did you spray?':
+      'என்ன தெரிகிறது? எப்போதிலிருந்து? என்ன தெளித்தீர்கள்?',
   'Send': 'அனுப்பு',
-  'Question sent. The answer will appear on this scan.': 'கேள்வி அனுப்பப்பட்டது. பதில் இந்த ஸ்கேனில் தெரியும்.',
-  'Answered — see Review comment below': 'பதில் வந்தது — கீழே உள்ள கருத்தைப் பாருங்கள்',
+  'Question sent. The answer will appear on this scan.':
+      'கேள்வி அனுப்பப்பட்டது. பதில் இந்த ஸ்கேனில் தெரியும்.',
+  'Answered — see Review comment below':
+      'பதில் வந்தது — கீழே உள்ள கருத்தைப் பாருங்கள்',
   'Waiting for the answer': 'பதிலுக்காகக் காத்திருக்கிறது',
-  'Expert answer (scan #{id}): {answer}': 'நிபுணர் பதில் (ஸ்கேன் #{id}): {answer}',
+  'Expert answer (scan #{id}): {answer}':
+      'நிபுணர் பதில் (ஸ்கேன் #{id}): {answer}',
   '1 expert answer': '1 நிபுணர் பதில்',
   '{n} expert answers': '{n} நிபுணர் பதில்கள்',
   'Make crop calendar': 'பயிர் நாட்காட்டி உருவாக்கு',
   'Sowing / transplanting date': 'விதைப்பு / நடவு தேதி',
   'Show the calendar': 'நாட்காட்டியைக் காட்டு',
   'Save as diary reminders': 'நினைவூட்டல்களாகச் சேமி',
-  '{n} reminders added to the diary': '{n} நினைவூட்டல்கள் நாட்குறிப்பில் சேர்க்கப்பட்டன',
+  '{n} reminders added to the diary':
+      '{n} நினைவூட்டல்கள் நாட்குறிப்பில் சேர்க்கப்பட்டன',
   'Day {n}': '{n}-வது நாள்',
   'Could not load the crop list': 'பயிர் பட்டியலை ஏற்ற முடியவில்லை',
   'Plot / field name': 'நிலம் / வயல் பெயர்',
-  'Add another leaf of the same plant ({n}/3) — more accurate': 'அதே செடியின் இன்னொரு இலையைச் சேர் ({n}/3) — துல்லியம் கூடும்',
+  'Add another leaf of the same plant ({n}/3) — more accurate':
+      'அதே செடியின் இன்னொரு இலையைச் சேர் ({n}/3) — துல்லியம் கூடும்',
   'Listen to the result': 'முடிவைக் கேளுங்கள்',
   'Always read aloud': 'எப்போதும் படித்துக் காட்டு',
   'Crop (for the water need)': 'பயிர் (நீர்த் தேவைக்கு)',
   'Any crop': 'எந்தப் பயிரும்',
-  'Next {days} days: the forecast rain covers the crop's water need.': 'அடுத்த {days} நாட்கள்: முன்னறிவிப்பு மழையே பயிரின் நீர்த் தேவையை ஈடுசெய்யும்.',
-  'Next {days} days: give about {mm} mm of water (≈ {litres} litres per acre).': 'அடுத்த {days} நாட்கள்: சுமார் {mm} மி.மீ நீர் பாய்ச்சுங்கள் (≈ ஏக்கருக்கு {litres} லிட்டர்).',
-  'Crop uses {use} mm, rain {rain} mm. Approximate: soil and watering method change it.': 'பயிர் பயன்படுத்துவது {use} மி.மீ, மழை {rain} மி.மீ. தோராயமானது: மண்ணும் பாசன முறையும் இதை மாற்றும்.',
-  'Heavy rain today ({value} mm). Do not spray; clear field drains.': 'இன்று கனமழை ({value} மி.மீ). மருந்து தெளிக்க வேண்டாம்; வயல் வடிகால்களைச் சுத்தம் செய்யுங்கள்.',
-  'Heavy rain tomorrow ({value} mm). Do not spray; harvest ripe produce today if you can.': 'நாளை கனமழை ({value} மி.மீ). மருந்து தெளிக்க வேண்டாம்; முடிந்தால் பழுத்தவற்றை இன்றே அறுவடை செய்யுங்கள்.',
-  'Very hot today ({value} °C). Water in the evening; avoid spraying at midday.': 'இன்று கடும் வெப்பம் ({value} °C). மாலையில் நீர் பாய்ச்சுங்கள்; மதியம் தெளிக்க வேண்டாம்.',
-  'Very hot tomorrow ({value} °C). Water in the evening; avoid spraying at midday.': 'நாளை கடும் வெப்பம் ({value} °C). மாலையில் நீர் பாய்ச்சுங்கள்; மதியம் தெளிக்க வேண்டாம்.',
-  'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.': 'இன்று பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
-  'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.': 'நாளை பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
+  'Next {days} days: the forecast rain covers the crop water need.':
+      'அடுத்த {days} நாட்கள்: முன்னறிவிப்பு மழையே பயிரின் நீர்த் தேவையை ஈடுசெய்யும்.',
+  'Next {days} days: give about {mm} mm of water (≈ {litres} litres per acre).':
+      'அடுத்த {days} நாட்கள்: சுமார் {mm} மி.மீ நீர் பாய்ச்சுங்கள் (≈ ஏக்கருக்கு {litres} லிட்டர்).',
+  'Crop uses {use} mm, rain {rain} mm. Approximate: soil and watering method change it.':
+      'பயிர் பயன்படுத்துவது {use} மி.மீ, மழை {rain} மி.மீ. தோராயமானது: மண்ணும் பாசன முறையும் இதை மாற்றும்.',
+  'Heavy rain today ({value} mm). Do not spray; clear field drains.':
+      'இன்று கனமழை ({value} மி.மீ). மருந்து தெளிக்க வேண்டாம்; வயல் வடிகால்களைச் சுத்தம் செய்யுங்கள்.',
+  'Heavy rain tomorrow ({value} mm). Do not spray; harvest ripe produce today if you can.':
+      'நாளை கனமழை ({value} மி.மீ). மருந்து தெளிக்க வேண்டாம்; முடிந்தால் பழுத்தவற்றை இன்றே அறுவடை செய்யுங்கள்.',
+  'Very hot today ({value} °C). Water in the evening; avoid spraying at midday.':
+      'இன்று கடும் வெப்பம் ({value} °C). மாலையில் நீர் பாய்ச்சுங்கள்; மதியம் தெளிக்க வேண்டாம்.',
+  'Very hot tomorrow ({value} °C). Water in the evening; avoid spraying at midday.':
+      'நாளை கடும் வெப்பம் ({value} °C). மாலையில் நீர் பாய்ச்சுங்கள்; மதியம் தெளிக்க வேண்டாம்.',
+  'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.':
+      'இன்று பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
+  'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.':
+      'நாளை பலத்த காற்று ({value} கி.மீ/மணி). மருந்து தெளிக்க வேண்டாம்; உயரமான செடிகளுக்கு முட்டுக் கொடுங்கள்.',
   'Season report (PDF)': 'பருவ அறிக்கை (PDF)',
   'Photo of my Soil Health Card': 'என் மண்வள அட்டையின் படம்',
   'From gallery': 'கேலரியிலிருந்து',
-  'Could not find the fertilizer recommendation on this photo. Type the numbers instead.': 'இந்தப் படத்தில் உரப் பரிந்துரை கிடைக்கவில்லை. எண்களைத் தட்டச்சு செய்யுங்கள்.',
-  'Read from the photo. Check these numbers against your card before calculating.': 'படத்திலிருந்து படிக்கப்பட்டது. கணக்கிடும் முன் உங்கள் அட்டையுடன் இந்த எண்களைச் சரிபாருங்கள்.',
+  'Could not find the fertilizer recommendation on this photo. Type the numbers instead.':
+      'இந்தப் படத்தில் உரப் பரிந்துரை கிடைக்கவில்லை. எண்களைத் தட்டச்சு செய்யுங்கள்.',
+  'Read from the photo. Check these numbers against your card before calculating.':
+      'படத்திலிருந்து படிக்கப்பட்டது. கணக்கிடும் முன் உங்கள் அட்டையுடன் இந்த எண்களைச் சரிபாருங்கள்.',
+  'Photo tip': 'படக் குறிப்பு',
+  'Photo looks too dark. Move to better light and retake.':
+      'படம் மிகவும் இருட்டாக உள்ளது. வெளிச்சமான இடத்தில் மீண்டும் எடுங்கள்.',
+  'Photo looks too bright. Move into shade or turn off the flash and retake.':
+      'படம் மிகவும் பிரகாசமாக உள்ளது. நிழலுக்குச் செல்லுங்கள் அல்லது ஃபிளாஷை அணைத்து மீண்டும் எடுங்கள்.',
+  'Photo is very blurry and will be refused. Hold the phone steady, tap the leaf to focus, retake.':
+      'படம் மிகவும் மங்கலாக உள்ளது, ஏற்கப்படாது. கைபேசியை அசையாமல் பிடித்து, இலையைத் தொட்டு ஃபோகஸ் செய்து மீண்டும் எடுங்கள்.',
+  'Photo is a little blurry: pests are checked, but no leaf-disease result. Retake for a disease check.':
+      'படம் சற்று மங்கலாக உள்ளது: பூச்சி சோதிக்கப்படும், ஆனால் இலை நோய் முடிவு கிடைக்காது. நோய் சோதனைக்கு மீண்டும் எடுங்கள்.',
 };

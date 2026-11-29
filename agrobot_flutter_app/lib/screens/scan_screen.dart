@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +8,7 @@ import '../l10n.dart';
 
 import '../services/api_client.dart';
 import '../services/camera_service.dart';
+import '../services/photo_check.dart';
 import '../state/scan_controller.dart';
 import '../state/session_state.dart';
 import '../widgets/common.dart';
@@ -41,7 +44,8 @@ const kCropChoices = [
 
 /// Live camera → capture → review → send to the laptop → real result.
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key, this.cameraBackend = const PluginCameraBackend()});
+  const ScanScreen(
+      {super.key, this.cameraBackend = const PluginCameraBackend()});
 
   final CameraBackend cameraBackend;
 
@@ -78,7 +82,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     try {
       final s = await context.read<SessionState>().api.modelsStatus();
       final crops = (s['supported_disease_crops'] as List?)?.cast<String>();
-      if (mounted && crops != null && crops.isNotEmpty) setState(() => _supportedCrops = crops);
+      if (mounted && crops != null && crops.isNotEmpty)
+        setState(() => _supportedCrops = crops);
     } catch (_) {
       // older server or offline: keep the default hint
     }
@@ -88,19 +93,35 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Future<void> _loadPlotNames() async {
     try {
       final plots = await context.read<SessionState>().api.plots();
-      if (mounted) setState(() => _plotNames = [for (final p in plots) '${p['plot']}']);
+      if (mounted)
+        setState(() => _plotNames = [for (final p in plots) '${p['plot']}']);
     } on ApiException {
       // suggestions are optional (offline or older server)
     }
   }
 
+  // Photo coach: problems of the photo on screen, checked on the phone (works offline)
+  Uint8List? _checked;
+  List<String> _photoProblems = const [];
+
   void _onChange() {
+    final img = _c.capturedImage;
+    if (img != null && !identical(img, _checked)) {
+      _checked = img;
+      _photoProblems = const [];
+      checkPhoto(img).then((p) {
+        if (mounted && identical(_checked, img))
+          setState(() => _photoProblems = p);
+      }).catchError((_) {});
+    }
     if (mounted) setState(() {});
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       _c.suspend();
     } else if (state == AppLifecycleState.resumed) {
       _c.resume();
@@ -117,10 +138,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
   Future<void> _importFromGallery() async {
     try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, imageQuality: 92);
+      final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 2000, imageQuality: 92);
       if (file != null) await _c.useImportedImage(await file.readAsBytes());
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open the gallery: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not open the gallery: $e')));
     }
   }
 
@@ -132,7 +156,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         backgroundColor: kGreen,
         foregroundColor: Colors.white,
         actions: [
-          if (_c.phase == ScanPhase.cameraReady && (_c.session?.supportsFlash ?? false))
+          if (_c.phase == ScanPhase.cameraReady &&
+              (_c.session?.supportsFlash ?? false))
             IconButton(
               tooltip: 'Flash: ${_c.flash.name}',
               onPressed: _c.cycleFlash,
@@ -142,13 +167,19 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                 FlashSetting.torch => Icons.flashlight_on
               }),
             ),
-          if (_c.canSwitchCamera) IconButton(tooltip: context.tr('Switch camera'), onPressed: _c.switchCamera, icon: const Icon(Icons.cameraswitch)),
+          if (_c.canSwitchCamera)
+            IconButton(
+                tooltip: context.tr('Switch camera'),
+                onPressed: _c.switchCamera,
+                icon: const Icon(Icons.cameraswitch)),
         ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _body()),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _body()),
         ),
       ),
     );
@@ -163,56 +194,98 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
             const CircularProgressIndicator(color: Colors.white),
             const SizedBox(height: 12),
-            Text(context.tr('Starting camera…'), style: const TextStyle(color: Colors.white)),
+            Text(context.tr('Starting camera…'),
+                style: const TextStyle(color: Colors.white)),
           ])))
         ];
       case ScanPhase.permissionDenied:
         return [
-          MessagePanel(icon: Icons.no_photography, title: 'Camera permission needed', message: _c.message, actions: [
-            FilledButton(onPressed: _c.startCamera, child: Text(context.tr('Allow camera'))),
-            OutlinedButton(onPressed: _importFromGallery, child: Text(context.tr('Import photo instead'))),
-          ])
+          MessagePanel(
+              icon: Icons.no_photography,
+              title: 'Camera permission needed',
+              message: _c.message,
+              actions: [
+                FilledButton(
+                    onPressed: _c.startCamera,
+                    child: Text(context.tr('Allow camera'))),
+                OutlinedButton(
+                    onPressed: _importFromGallery,
+                    child: Text(context.tr('Import photo instead'))),
+              ])
         ];
       case ScanPhase.permissionPermanentlyDenied:
         return [
-          MessagePanel(icon: Icons.no_photography, title: 'Camera permission blocked', message: _c.message, actions: [
-            FilledButton(onPressed: () => _c.camera.openPermissionSettings(), child: Text(context.tr('Open settings'))),
-            OutlinedButton(onPressed: _c.startCamera, child: Text(context.tr('Try again'))),
-          ])
+          MessagePanel(
+              icon: Icons.no_photography,
+              title: 'Camera permission blocked',
+              message: _c.message,
+              actions: [
+                FilledButton(
+                    onPressed: () => _c.camera.openPermissionSettings(),
+                    child: Text(context.tr('Open settings'))),
+                OutlinedButton(
+                    onPressed: _c.startCamera,
+                    child: Text(context.tr('Try again'))),
+              ])
         ];
       case ScanPhase.cameraError:
         return [
-          MessagePanel(icon: Icons.videocam_off, title: 'Camera could not start', message: _c.message, actions: [
-            FilledButton(onPressed: _c.startCamera, child: Text(context.tr('Retry'))),
-            OutlinedButton(onPressed: _importFromGallery, child: Text(context.tr('Import photo instead'))),
-          ])
+          MessagePanel(
+              icon: Icons.videocam_off,
+              title: 'Camera could not start',
+              message: _c.message,
+              actions: [
+                FilledButton(
+                    onPressed: _c.startCamera,
+                    child: Text(context.tr('Retry'))),
+                OutlinedButton(
+                    onPressed: _importFromGallery,
+                    child: Text(context.tr('Import photo instead'))),
+              ])
         ];
       case ScanPhase.cameraReady:
       case ScanPhase.capturing:
         final s = _c.session;
         return [
-          _viewport(s != null && s.isInitialized ? s.buildPreview() : const SizedBox()),
+          _viewport(s != null && s.isInitialized
+              ? s.buildPreview()
+              : const SizedBox()),
           const SizedBox(height: 8),
-          Text('${s?.lensName ?? ''} • ${context.tr('fill the frame with one leaf, in daylight, and hold steady.')}',
-              textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
+          Text(
+              '${s?.lensName ?? ''} • ${context.tr('fill the frame with one leaf, in daylight, and hold steady.')}',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey.shade700)),
           if (_c.message != null && _c.phase == ScanPhase.cameraReady)
-            Text(context.tr(_c.message!), textAlign: TextAlign.center, style: TextStyle(color: Colors.orange.shade900)),
+            Text(context.tr(_c.message!),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.orange.shade900)),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                  onPressed: _c.busy ? null : _importFromGallery, icon: const Icon(Icons.photo_library), label: Text(context.tr('Gallery'))),
+                  onPressed: _c.busy ? null : _importFromGallery,
+                  icon: const Icon(Icons.photo_library),
+                  label: Text(context.tr('Gallery'))),
             ),
             const SizedBox(width: 12),
             Expanded(
               flex: 2,
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: kGreen, padding: const EdgeInsets.symmetric(vertical: 14)),
-                onPressed: _c.phase == ScanPhase.cameraReady ? _c.capture : null,
+                style: FilledButton.styleFrom(
+                    backgroundColor: kGreen,
+                    padding: const EdgeInsets.symmetric(vertical: 14)),
+                onPressed:
+                    _c.phase == ScanPhase.cameraReady ? _c.capture : null,
                 icon: _c.phase == ScanPhase.capturing
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.camera),
-                label: Text(context.tr(_c.phase == ScanPhase.capturing ? 'Capturing…' : 'Capture')),
+                label: Text(context.tr(_c.phase == ScanPhase.capturing
+                    ? 'Capturing…'
+                    : 'Capture')),
               ),
             ),
           ]),
@@ -227,42 +300,67 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         return [
           ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.memory(_c.capturedImage!, height: 240, fit: BoxFit.cover, gaplessPlayback: true)),
+              child: Image.memory(_c.capturedImage!,
+                  height: 240, fit: BoxFit.cover, gaplessPlayback: true)),
           const SizedBox(height: 12),
-          MessagePanel(icon: Icons.save_alt, title: 'Saved on this phone', message: _c.message, color: Colors.blue, actions: [
-            FilledButton.icon(onPressed: _c.retake, icon: const Icon(Icons.camera_alt), label: Text(context.tr('Scan another leaf'))),
-            OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('Done'))),
-          ]),
+          MessagePanel(
+              icon: Icons.save_alt,
+              title: 'Saved on this phone',
+              message: _c.message,
+              color: Colors.blue,
+              actions: [
+                FilledButton.icon(
+                    onPressed: _c.retake,
+                    icon: const Icon(Icons.camera_alt),
+                    label: Text(context.tr('Scan another leaf'))),
+                OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(context.tr('Done'))),
+              ]),
         ];
       case ScanPhase.analysisSucceeded:
       case ScanPhase.analysisUncertain:
         return [
-          ScanResultView(scan: _c.result!, localImage: _c.capturedImage, fresh: true, footer: [
-            const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: _c.retake, icon: const Icon(Icons.refresh), label: Text(context.tr('Scan another leaf'))),
-          ]),
+          ScanResultView(
+              scan: _c.result!,
+              localImage: _c.capturedImage,
+              fresh: true,
+              footer: [
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                    onPressed: _c.retake,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(context.tr('Scan another leaf'))),
+              ]),
         ];
     }
   }
 
   Widget _viewport(Widget child) => Container(
         height: 380,
-        decoration:
-            BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(20), border: Border.all(color: kGreen, width: 3)),
+        decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: kGreen, width: 3)),
         child: ClipRRect(borderRadius: BorderRadius.circular(17), child: child),
       );
 
   List<Widget> _reviewAndAnalyze() {
     final analyzing = _c.phase == ScanPhase.analyzing;
     final error = switch (_c.phase) {
-      ScanPhase.imageRejected =>
-        MessagePanel(icon: Icons.photo_camera_back, title: 'Photo not usable — please retake', message: _c.message, color: Colors.orange),
+      ScanPhase.imageRejected => MessagePanel(
+          icon: Icons.photo_camera_back,
+          title: 'Photo not usable — please retake',
+          message: _c.message,
+          color: Colors.orange),
       ScanPhase.modelUnavailable => MessagePanel(
           icon: Icons.memory,
           title: 'AI model unavailable on the server',
-          message: '${_c.message}\n\nOn the laptop, check the start.bat window and models/ folder. No diagnosis was made.'),
+          message:
+              '${_c.message}\n\nOn the laptop, check the start.bat window and models/ folder. No diagnosis was made.'),
       ScanPhase.inferenceFailed => MessagePanel(
-          icon: _c.lastErrorKind == ApiErrorKind.serverUnreachable || _c.lastErrorKind == ApiErrorKind.timeout
+          icon: _c.lastErrorKind == ApiErrorKind.serverUnreachable ||
+                  _c.lastErrorKind == ApiErrorKind.timeout
               ? Icons.wifi_off
               : Icons.error_outline,
           title: switch (_c.lastErrorKind) {
@@ -271,33 +369,58 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             ApiErrorKind.unauthorized => 'Signed out',
             _ => 'Analysis failed',
           },
-          message: '${context.tr(_c.message ?? '')}\n\n${context.tr('No result was saved. Your photo is kept — tap "Try again".')}'),
+          message:
+              '${context.tr(_c.message ?? '')}\n\n${context.tr('No result was saved. Your photo is kept — tap "Try again".')}'),
       _ => null,
     };
     return [
       ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.memory(_c.capturedImage!, height: 320, fit: BoxFit.cover, gaplessPlayback: true)),
+          child: Image.memory(_c.capturedImage!,
+              height: 320, fit: BoxFit.cover, gaplessPlayback: true)),
       if (_c.extraImages.isNotEmpty) ...[
         const SizedBox(height: 6),
         Row(children: [
           for (final img in _c.extraImages)
             Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(img, width: 64, height: 64, fit: BoxFit.cover))),
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.memory(img,
+                        width: 64, height: 64, fit: BoxFit.cover))),
         ]),
       ],
-      if (!analyzing && _c.phase == ScanPhase.imageCaptured && 1 + _c.extraImages.length < ScanController.maxPhotos)
+      if (!analyzing &&
+          _c.phase == ScanPhase.imageCaptured &&
+          1 + _c.extraImages.length < ScanController.maxPhotos)
         TextButton.icon(
             onPressed: _c.addLeaf,
             icon: const Icon(Icons.add_a_photo_outlined),
-            label: Text(context.tr('Add another leaf of the same plant ({n}/3) — more accurate', {'n': 1 + _c.extraImages.length}))),
+            label: Text(context.tr(
+                'Add another leaf of the same plant ({n}/3) — more accurate',
+                {'n': 1 + _c.extraImages.length}))),
       const SizedBox(height: 4),
       Text(
           _c.importedFromGallery
               ? context.tr('Imported photo (capture time unknown)')
-              : context.tr('Captured {time}', {'time': shortTime(_c.capturedAt?.toIso8601String())}),
-          textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
+              : context.tr('Captured {time}',
+                  {'time': shortTime(_c.capturedAt?.toIso8601String())}),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.grey.shade700)),
+      if (_photoProblems.isNotEmpty && _c.phase == ScanPhase.imageCaptured) ...[
+        const SizedBox(height: 8),
+        MessagePanel(
+            icon: Icons.tips_and_updates_outlined,
+            title: 'Photo tip',
+            message: _photoProblems.map(context.tr).join('\n'),
+            color: Colors.orange,
+            actions: [
+              OutlinedButton.icon(
+                  onPressed: _c.retake,
+                  icon: const Icon(Icons.replay),
+                  label: Text(context.tr('Retake')))
+            ]),
+      ],
       const SizedBox(height: 12),
       DropdownButtonFormField<String?>(
         initialValue: _c.crop,
@@ -306,18 +429,23 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             border: const OutlineInputBorder(),
             helperMaxLines: 3,
             helperText: _supportedCrops == null
-                ? context.tr('Disease model supports Tomato, Potato and Bell Pepper')
-                : context.tr('Disease model supports: {crops}', {'crops': _supportedCrops!.map(context.tr).join(', ')})),
+                ? context
+                    .tr('Disease model supports Tomato, Potato and Bell Pepper')
+                : context.tr('Disease model supports: {crops}',
+                    {'crops': _supportedCrops!.map(context.tr).join(', ')})),
         items: [
-          DropdownMenuItem(value: null, child: Text(context.tr('Let the model decide'))),
-          for (final c in kCropChoices) DropdownMenuItem(value: c, child: Text(context.tr(c)))
+          DropdownMenuItem(
+              value: null, child: Text(context.tr('Let the model decide'))),
+          for (final c in kCropChoices)
+            DropdownMenuItem(value: c, child: Text(context.tr(c)))
         ],
         onChanged: analyzing ? null : (v) => setState(() => _c.crop = v),
       ),
       const SizedBox(height: 12),
       Autocomplete<String>(
         initialValue: TextEditingValue(text: _c.plot ?? ''),
-        optionsBuilder: (v) => _plotNames.where((n) => n.toLowerCase().contains(v.text.trim().toLowerCase())),
+        optionsBuilder: (v) => _plotNames.where(
+            (n) => n.toLowerCase().contains(v.text.trim().toLowerCase())),
         onSelected: (v) => _c.plot = v,
         fieldViewBuilder: (context, controller, focus, onSubmit) => TextField(
           controller: controller,
@@ -327,7 +455,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           onChanged: (v) => _c.plot = v.trim().isEmpty ? null : v.trim(),
           decoration: InputDecoration(
             labelText: context.tr('Plot / plant name (optional)'),
-            helperText: context.tr('Use the same name each time to track recovery'),
+            helperText:
+                context.tr('Use the same name each time to track recovery'),
             prefixIcon: const Icon(Icons.grass),
             border: const OutlineInputBorder(),
             counterText: '',
@@ -339,23 +468,34 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       if (analyzing) ...[
         const LinearProgressIndicator(),
         const SizedBox(height: 8),
-        Text(context.tr(_c.message ?? 'Analysing…'), textAlign: TextAlign.center),
-        Text(context.tr('The first analysis after starting the server can take up to a minute.'),
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+        Text(context.tr(_c.message ?? 'Analysing…'),
+            textAlign: TextAlign.center),
+        Text(
+            context.tr(
+                'The first analysis after starting the server can take up to a minute.'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12)),
         const SizedBox(height: 12),
       ],
       Row(children: [
         Expanded(
-            child:
-                OutlinedButton.icon(onPressed: analyzing ? null : _c.retake, icon: const Icon(Icons.replay), label: Text(context.tr('Retake')))),
+            child: OutlinedButton.icon(
+                onPressed: analyzing ? null : _c.retake,
+                icon: const Icon(Icons.replay),
+                label: Text(context.tr('Retake')))),
         const SizedBox(width: 12),
         Expanded(
           flex: 2,
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: kGreen, padding: const EdgeInsets.symmetric(vertical: 14)),
-            onPressed: analyzing || _c.phase == ScanPhase.imageRejected ? null : _c.analyze,
+            style: FilledButton.styleFrom(
+                backgroundColor: kGreen,
+                padding: const EdgeInsets.symmetric(vertical: 14)),
+            onPressed: analyzing || _c.phase == ScanPhase.imageRejected
+                ? null
+                : _c.analyze,
             icon: const Icon(Icons.biotech),
-            label: Text(context.tr(_c.phase == ScanPhase.imageCaptured ? 'Analyze' : 'Try again')),
+            label: Text(context.tr(
+                _c.phase == ScanPhase.imageCaptured ? 'Analyze' : 'Try again')),
           ),
         ),
       ]),

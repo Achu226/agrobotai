@@ -10,20 +10,40 @@ import 'session_state.dart';
 String alertText(BuildContext context, Map<String, dynamic> a) {
   final args = {'device': a['device'], 'value': a['value']};
   return switch (a['code']) {
-    'soil_dry' => context.tr('Soil is dry ({value}% moisture at {device}). Water the field.', args),
-    'waterlogged' => context.tr('Soil is waterlogged ({value}% moisture at {device}). Stop irrigation and drain the excess water.', args),
-    'heat' => context.tr('Very hot air ({value} °C at {device}). Irrigate in the evening and watch for wilting.', args),
-    'blight_weather' =>
-      context.tr('Cool and very humid ({value}% humidity at {device}): high risk of blight. Inspect the leaves today.', args),
-    'pi_hot' => context.tr('The Raspberry Pi is very hot ({value} °C). Move it to shade or give it more air.', args),
-    'pi_low_power' => context.tr('The Raspberry Pi is not getting enough power. Use its original power supply and a short cable.'),
-    'sensor_offline' => context.tr('Sensor {device} has sent no data for {value} min.', args),
-    'heavy_rain' => context.tr(a['when'] == 'today' ? 'Heavy rain today ({value} mm). Do not spray; clear field drains.'
-        : 'Heavy rain tomorrow ({value} mm). Do not spray; harvest ripe produce today if you can.', args),
-    'heat' => context.tr(a['when'] == 'today' ? 'Very hot today ({value} °C). Water in the evening; avoid spraying at midday.'
-        : 'Very hot tomorrow ({value} °C). Water in the evening; avoid spraying at midday.', args),
-    'strong_wind' => context.tr(a['when'] == 'today' ? 'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.'
-        : 'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.', args),
+    'soil_dry' => context.tr(
+        'Soil is dry ({value}% moisture at {device}). Water the field.', args),
+    'waterlogged' => context.tr(
+        'Soil is waterlogged ({value}% moisture at {device}). Stop irrigation and drain the excess water.',
+        args),
+    // Weather forecast warnings carry "when" (today/tomorrow); a sensor's heat alert does not
+    'heat' when a['when'] != null => context.tr(
+        a['when'] == 'today'
+            ? 'Very hot today ({value} °C). Water in the evening; avoid spraying at midday.'
+            : 'Very hot tomorrow ({value} °C). Water in the evening; avoid spraying at midday.',
+        args),
+    'heat' => context.tr(
+        'Very hot air ({value} °C at {device}). Irrigate in the evening and watch for wilting.',
+        args),
+    'blight_weather' => context.tr(
+        'Cool and very humid ({value}% humidity at {device}): high risk of blight. Inspect the leaves today.',
+        args),
+    'pi_hot' => context.tr(
+        'The Raspberry Pi is very hot ({value} °C). Move it to shade or give it more air.',
+        args),
+    'pi_low_power' => context.tr(
+        'The Raspberry Pi is not getting enough power. Use its original power supply and a short cable.'),
+    'sensor_offline' =>
+      context.tr('Sensor {device} has sent no data for {value} min.', args),
+    'heavy_rain' => context.tr(
+        a['when'] == 'today'
+            ? 'Heavy rain today ({value} mm). Do not spray; clear field drains.'
+            : 'Heavy rain tomorrow ({value} mm). Do not spray; harvest ripe produce today if you can.',
+        args),
+    'strong_wind' => context.tr(
+        a['when'] == 'today'
+            ? 'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.'
+            : 'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.',
+        args),
     _ => '${a['code']} (${a['device']})',
   };
 }
@@ -36,8 +56,13 @@ Future<void> Function(int, String, String) phoneNotifier() {
   var ready = false;
   return (id, title, body) async {
     if (!ready) {
-      await plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
-      await plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+      await plugin.initialize(
+          settings: const InitializationSettings(
+              android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      await plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
       ready = true;
     }
     await plugin.show(
@@ -45,7 +70,8 @@ Future<void> Function(int, String, String) phoneNotifier() {
       title: title,
       body: body,
       notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails('field_alerts', 'Field alerts', importance: Importance.high, priority: Priority.high),
+        android: AndroidNotificationDetails('field_alerts', 'Field alerts',
+            importance: Importance.high, priority: Priority.high),
       ),
     );
   };
@@ -61,13 +87,16 @@ class AlertsState extends ChangeNotifier {
   final _notified = <String>{};
   Timer? _timer;
 
-  void start(SessionState session, String Function(Map<String, dynamic>) text, String title) {
+  void start(SessionState session, String Function(Map<String, dynamic>) text,
+      String title) {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) => poll(session, text, title));
+    _timer = Timer.periodic(
+        const Duration(seconds: 60), (_) => poll(session, text, title));
     poll(session, text, title);
   }
 
-  Future<void> poll(SessionState session, String Function(Map<String, dynamic>) text, String title) async {
+  Future<void> poll(SessionState session,
+      String Function(Map<String, dynamic>) text, String title) async {
     if (!session.isSignedIn) return;
     try {
       alerts = await session.api.alerts();
@@ -76,12 +105,14 @@ class AlertsState extends ChangeNotifier {
     }
     notifyListeners();
     final current = {for (final a in alerts) '${a['code']}|${a['device']}'};
-    _notified.retainAll(current); // a cleared alert may notify again if it comes back
+    _notified.retainAll(
+        current); // a cleared alert may notify again if it comes back
     for (final a in alerts) {
       final key = '${a['code']}|${a['device']}';
       if (_notified.add(key)) {
         try {
-          await (_notify ??= phoneNotifier())(key.hashCode & 0x7fffffff, title, text(a));
+          await (_notify ??=
+              phoneNotifier())(key.hashCode & 0x7fffffff, title, text(a));
         } catch (_) {
           // notifications unavailable (permission denied, tests): the IoT tab still shows the alert
         }
