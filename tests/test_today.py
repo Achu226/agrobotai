@@ -170,3 +170,13 @@ def test_soil_card_reader_returns_only_checked_numbers(phone, monkeypatch):
     asked.clear()
     body = phone.post("/api/v1/soil-card", headers=me, files=files).json()
     assert body["is_soil_card"] is False and body["recommended"]["n"] is None and asked == [soil_card.CHECK_PROMPT]
+
+
+def test_family_phones_share_one_farm_account(phone):
+    """Family sharing = the same account signed in on several phones: each keeps its own login, same diary."""
+    _register(phone, username="family_farm", password="family-pass-1")
+    creds = {"username": "family_farm", "password": "family-pass-1"}
+    logins = [phone.post("/api/v1/auth/login", json=creds).json()["token"] for _ in range(3)]
+    heads = [{"Authorization": f"Bearer {t}"} for t in logins]
+    phone.post("/api/v1/diary", headers=heads[0], json={"plot": "North", "kind": "weeding", "done_on": "2026-06-01"})
+    assert all(len(phone.get("/api/v1/diary", headers=h).json()["entries"]) == 1 for h in heads)
