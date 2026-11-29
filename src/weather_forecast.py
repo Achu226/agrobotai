@@ -29,6 +29,24 @@ _CACHE: dict = {}
 _CACHE_SECONDS = 1800
 
 
+_PLACES: dict = {}
+
+
+def geocode(name: str) -> tuple[float, float] | None:
+    """Village / town name -> (latitude, longitude) from Open-Meteo geocoding (free, no key); cached.
+    None when the name is unknown or there is no internet (failures are not cached)."""
+    key = name.strip().casefold()
+    if key in _PLACES:
+        return _PLACES[key]
+    try:
+        found = requests.get("https://geocoding-api.open-meteo.com/v1/search", params={"name": name.strip(), "count": 1},
+                             timeout=10).json().get("results")
+    except (requests.exceptions.RequestException, ValueError):
+        return None
+    _PLACES[key] = (found[0]["latitude"], found[0]["longitude"]) if found else None
+    return _PLACES[key]
+
+
 class WeatherService:
     """Weather data fetching and disease risk modeling"""
 

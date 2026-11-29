@@ -44,6 +44,19 @@ def test_pi_health_warnings():
     assert api_v1.device_alerts({"hostname": "laptop", "cpu_temp_c": None, "power": None}) == []  # a laptop reports neither
 
 
+def test_outbreak_map_positions(phone, monkeypatch):
+    from src import weather_forecast
+
+    monkeypatch.setattr(weather_forecast, "geocode", lambda name: {"Erode": (11.34, 77.72)}.get(name))
+    _install_both()
+    farmer, _ = _register(phone, username="map_farmer", location="Erode")
+    lost, _ = _register(phone, username="map_lost", location="Nowhereville")
+    _analyze(phone, farmer)
+    _analyze(phone, lost)
+    body = phone.get("/api/v1/admin/outbreaks", headers=_admin_headers(phone)).json()
+    assert body["coords"] == {"Erode": [11.34, 77.72], "Nowhereville": None}
+
+
 def test_admin_outbreak_export(phone):
     _install_both()
     farmer, _ = _register(phone, username="farmer_erode", location="Erode")

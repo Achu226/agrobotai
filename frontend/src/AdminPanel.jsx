@@ -20,13 +20,55 @@ const ago = (iso) => {
 };
 
 // Confirmed diseases/pests of the last 30 days from real scans, laptop and Pi combined (uncertain scans are not counted).
+// Villages as dots placed by latitude/longitude (no map tiles, so it also works offline); size = confirmed scans
+function OutbreakMap({ placeRows, coords }) {
+  const byPlace = {};
+  for (const p of placeRows) {
+    const c = coords[p.location];
+    if (!c) continue;
+    const row = (byPlace[p.location] ||= { name: p.location, lat: c[0], lon: c[1], count: 0, labels: [] });
+    row.count += p.count;
+    row.labels.push(`${p.label} (${p.count})`);
+  }
+  const pts = Object.values(byPlace);
+  if (pts.length === 0) return null;
+  const pad = 0.3;
+  const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+  const [la0, la1, lo0, lo1] = [Math.min(...lats) - pad, Math.max(...lats) + pad, Math.min(...lons) - pad, Math.max(...lons) + pad];
+  const W = 640, H = 360;
+  const x = (lon) => 30 + ((lon - lo0) / (lo1 - lo0)) * (W - 60);
+  const y = (lat) => H - 30 - ((lat - la0) / (la1 - la0)) * (H - 60);
+  const max = Math.max(...pts.map((p) => p.count));
+  const missing = placeRows.filter((p) => !coords[p.location]).map((p) => p.location);
+  return (
+    <div style={{ margin: '0 0 14px' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', maxWidth: W, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12 }}
+        role="img" aria-label="Map of villages with confirmed diseases and pests">
+        {pts.map((p) => (
+          <g key={p.name}>
+            <circle cx={x(p.lon)} cy={y(p.lat)} r={8 + 22 * Math.sqrt(p.count / max)} fill={p.count >= 5 ? '#dc2626' : '#f59e0b'} fillOpacity="0.55" stroke="#7c2d12">
+              <title>{`${p.name}: ${p.labels.join(', ')}`}</title>
+            </circle>
+            <text x={x(p.lon)} y={y(p.lat) + 4} textAnchor="middle" fontSize="12" fontWeight="700">{p.count}</text>
+            <text x={x(p.lon)} y={y(p.lat) - 14 - 22 * Math.sqrt(p.count / max)} textAnchor="middle" fontSize="12">{p.name}</text>
+          </g>
+        ))}
+        <text x={W - 8} y={14} textAnchor="end" fontSize="11" fill="#64748b">N ↑ · positions from village names</text>
+      </svg>
+      {missing.length > 0 && <p style={{ fontSize: 12, color: '#64748b', margin: '4px 0 0' }}>Not on the map (name not found or no internet): {[...new Set(missing)].join(', ')}</p>}
+    </div>
+  );
+}
+
 function OutbreakSection({ sources, th, td, onExport }) {
   const conditions = {};
   const places = {};
   const used = [];
+  const coords = {};
   for (const [name, o] of sources) {
     if (!o) continue;
     used.push(name);
+    Object.assign(coords, o.coords || {});
     for (const c of o.by_condition || []) {
       const row = (conditions[c.label] ||= { label: c.label, kind: c.kind, count: 0, last: c.last_seen, places: new Set(), servers: new Set() });
       row.count += c.count;
@@ -63,6 +105,7 @@ function OutbreakSection({ sources, th, td, onExport }) {
               ))}
             </tbody>
           </table>
+          <OutbreakMap placeRows={placeRows} coords={coords} />
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr>{['Village / place', 'Condition', 'Confirmed scans'].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
             <tbody>{placeRows.map((p) => <tr key={`${p.location}|${p.label}`}><td style={td}>{p.location}</td><td style={td}>{p.label}</td><td style={td}>{p.count}</td></tr>)}</tbody>

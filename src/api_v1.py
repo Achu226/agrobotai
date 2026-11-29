@@ -601,8 +601,14 @@ def admin_accuracy(admin: dict = Depends(auth.require_admin)):
 
 @router.get("/api/v1/admin/outbreaks")
 def admin_outbreaks(days: int = Query(30, ge=1, le=365), admin: dict = Depends(auth.require_admin)):
-    """Which diseases and pests were confirmed recently, and where (from real scans only)."""
-    return store.outbreaks(days)
+    """Which diseases and pests were confirmed recently, and where (from real scans only), with each village's
+    map position (lat, lon) for the outbreak map; None when the name could not be found."""
+    from src.weather_forecast import geocode
+
+    out = store.outbreaks(days)
+    places = {p["location"] for p in out["by_location"] if p["location"] != "Unknown"}
+    out["coords"] = {name: geocode(name) for name in sorted(places)}
+    return out
 
 
 @router.get("/api/v1/device/report")
