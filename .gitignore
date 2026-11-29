@@ -55,3 +55,16 @@ Thumbs.db
 generate_guide_pdf.py
 generate_examples_pdf.py
 handover.md
+
+# --- claude-devkit ---
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.pfx
+*.p12
+service-account*.json
+credentials.json
+.claude/settings.local.json
+CLAUDE.local.md
