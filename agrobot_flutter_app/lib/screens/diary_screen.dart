@@ -8,6 +8,7 @@ import '../services/reminders.dart';
 import '../services/voice.dart';
 import '../state/session_state.dart';
 import '../widgets/common.dart';
+import '../widgets/farm_guides.dart' show LabourBook;
 
 /// Reminder repeat choices: days between reminders -> label (null = one-time).
 const reminderRepeats = <int?, String>{null: 'Does not repeat', 1: 'Every day', 2: 'Every 2 days', 3: 'Every 3 days', 7: 'Every week', 14: 'Every 2 weeks', 30: 'Every 30 days'};
@@ -184,6 +185,7 @@ class _DiaryViewState extends State<DiaryView> {
               Text(context.tr('No diary entries yet. Record each spray, fertiliser or watering to keep track and get reminders.'),
                   textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
             if (entries.any((e) => e['cost'] is num)) _profitCard(profitByPlot(entries), spentByKind(entries)),
+            if (entries.any((e) => e['kind'] == 'labour')) const LabourBook(),
             if (upcoming.isNotEmpty)
               SectionCard(title: 'Upcoming reminders', icon: Icons.alarm, children: [
                 for (final e in upcoming)

@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../services/api_client.dart';
 import '../state/session_state.dart';
 import '../widgets/common.dart';
+import '../widgets/farm_guides.dart';
 
 /// Disease & pest guide: the verified fact sheets the advisor uses, in the farmer's language.
 class LibraryScreen extends StatefulWidget {
@@ -73,6 +74,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             decoration: InputDecoration(
                 hintText: context.tr('Search diseases and pests'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), isDense: true),
           ),
+          if (q.isEmpty) ...[const SizedBox(height: 8), const FarmGuides()],
           if (_offlineCopy)
             const Padding(
               padding: EdgeInsets.only(top: 8),

@@ -220,3 +220,12 @@ def test_guides_and_rotation_are_public(phone):
     r = phone.get("/api/v1/rotation?last_crop=Tomato").json()
     assert "Potato" in r["avoid"] and r["why"]["ta"]
     assert phone.get("/api/v1/rotation?last_crop=Mango").status_code == 422
+
+
+def test_plot_qr_sticker_and_public_library(phone):
+    me, _ = _register(phone, username="qr_farmer")
+    res = phone.get("/api/v1/plots/qr.svg?plot=North field", headers=me)
+    assert res.status_code == 200 and res.headers["content-type"].startswith("image/svg+xml") and b"<svg" in res.content
+    assert res.headers["x-plot-link"].endswith("/#farm&plot=North%20field")
+    assert phone.get("/api/v1/plots/qr.svg?plot=North").status_code == 401
+    assert phone.get("/api/v1/library?language=en").status_code == 200  # public fact sheets for the website page

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
 
 // Farmer's own page on the website (open http://localhost:8000/#farm): the same tools as the phone app's
 // Weather tab and farm diary. Signs in with the farmer's app account; everything comes from /api/v1.
@@ -296,6 +296,89 @@ function CropCalendar({ api }) {
   );
 }
 
+// Spray safety, government schemes, crop rotation and the crop-insurance premium (same text as the app)
+function FarmGuides({ api }) {
+  const [g, setG] = useState(null);
+  const [lang, setLang] = useState('en');
+  const [rot, setRot] = useState(null);
+  const [ins, setIns] = useState({ season: 'kharif', sum: '', acres: '1' });
+  const [premium, setPremium] = useState(null);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => { api(`/api/v1/guides?language=${lang}`).then(setG, () => setG(null)); }, [api, lang]);
+  if (!g) return null;
+  const calc = async (e) => {
+    e.preventDefault();
+    try {
+      setPremium(await api(`/api/v1/insurance-premium?${new URLSearchParams({ season: ins.season, sum_insured_per_acre: ins.sum, acres: ins.acres })}`));
+      setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  return (
+    <div className="card-section">
+      <div className="section-title"><BookOpen size={18} /> Farm guides
+        <button type="button" className="btn-secondary" style={{ marginLeft: 12, padding: '2px 10px' }} onClick={() => setLang(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>
+      </div>
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🧤 Spray safety</summary>
+        <ol>{g.spray_safety.map((s, i) => <li key={i}>{s}</li>)}</ol></details>
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🏛️ Government schemes</summary>
+        {g.schemes.map((s) => (
+          <p key={s.link}><b>{s.name}</b> — {s.what}<br /><span style={muted}>{s.how}</span> <a href={s.link} target="_blank" rel="noreferrer">{s.link}</a></p>
+        ))}
+        <p style={muted}>{g.schemes_note}</p></details>
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🔄 Crop rotation: what to grow next</summary>
+        <label>Last crop on the plot <select defaultValue="" onChange={(e) => api(`/api/v1/rotation?last_crop=${encodeURIComponent(e.target.value)}`).then(setRot, () => setRot(null))} style={input}>
+          <option value="" disabled>Choose…</option>{g.rotation_crops.map((c) => <option key={c}>{c}</option>)}</select></label>
+        {rot && <p><b style={{ color: '#15803d' }}>Good next: {rot.good_next.join(', ')}</b><br /><span style={{ color: '#b91c1c' }}>Avoid: {rot.avoid.join(', ')}</span><br />{rot.why[lang]}</p>}
+      </details>
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🛡️ Crop insurance premium (PMFBY)</summary>
+        <form onSubmit={calc} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, alignItems: 'end' }}>
+          <label>Season<select value={ins.season} onChange={(e) => setIns({ ...ins, season: e.target.value })} style={input}>
+            <option value="kharif">Kharif food / oilseed: 2%</option><option value="rabi">Rabi food / oilseed: 1.5%</option>
+            <option value="commercial">Commercial / horticulture: 5%</option></select></label>
+          <label>Sum insured per acre (₹, from your bank)<input type="number" min="1" required value={ins.sum} onChange={(e) => setIns({ ...ins, sum: e.target.value })} style={input} /></label>
+          <label>Acres<input type="number" min="0.01" step="any" required value={ins.acres} onChange={(e) => setIns({ ...ins, acres: e.target.value })} style={input} /></label>
+          <button className="btn-primary" type="submit">Calculate</button>
+        </form>
+        {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
+        {premium && <p><b>You pay ₹{premium.farmer_pays.toLocaleString()}</b> for a sum insured of ₹{premium.sum_insured.toLocaleString()}. <span style={muted}>{premium.note}</span></p>}
+      </details>
+    </div>
+  );
+}
+
+// Days and wages per worker, from the diary's Labour entries (item = worker name, quantity = days)
+function LabourBook({ api, entries }) {
+  const [workers, setWorkers] = useState([]);
+  useEffect(() => { api('/api/v1/labour').then((b) => setWorkers(b.workers), () => setWorkers([])); }, [api, entries]);
+  if (!workers.length) return null;
+  return (
+    <div style={{ marginTop: 12 }}>
+      <b>👷 Labour book</b>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead><tr>{['Worker', 'Days', 'Paid', 'Last day'].map((h) => <th key={h} style={{ textAlign: 'left', padding: 6, borderBottom: '1px solid #e2e8f0' }}>{h}</th>)}</tr></thead>
+        <tbody>{workers.map((w) => <tr key={w.name}><td style={{ padding: 6 }}>{w.name}</td><td style={{ padding: 6 }}>{w.days}</td><td style={{ padding: 6 }}>₹{Math.round(w.paid).toLocaleString()}</td><td style={{ padding: 6 }}>{w.last}</td></tr>)}</tbody>
+      </table>
+      <p style={muted}>Add labour as a diary entry: worker name as the item, days as the quantity, wages as the amount.</p>
+    </div>
+  );
+}
+
+// Opened from a plot QR sticker (#farm&plot=North): that plot's latest scans and its season report
+function PlotFromQr({ api, download }) {
+  const plot = decodeURIComponent((window.location.hash.match(/[#&]plot=([^&]+)/) || [])[1] || '');
+  const [scans, setScans] = useState([]);
+  useEffect(() => { if (plot) api('/api/v1/plots').then((b) => setScans((b.plots.find((p) => p.plot === plot) || {}).scans || []), () => setScans([])); }, [api, plot]);
+  if (!plot) return null;
+  const last = scans[scans.length - 1];
+  return (
+    <div className="card-section" style={{ borderLeft: '6px solid #15803d' }}>
+      <div className="section-title"><Sprout size={18} /> Plot: {plot}</div>
+      <p>{scans.length} scan(s){last ? <> · latest {last.captured_at?.slice(0, 10)}: <b>{last.disease_label || last.pest_label || last.summary_state}</b></> : ''}</p>
+      <button className="btn-secondary" onClick={() => download(`/api/v1/plots/report.pdf?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_season.pdf`)}><Download size={14} /> Season report</button>
+    </div>
+  );
+}
+
 function ProfitBook({ api, download }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
@@ -347,7 +430,7 @@ function ProfitBook({ api, download }) {
         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}>
           <thead><tr>{['Plot', 'Spent', 'Earned', 'Profit'].map((h) => <th key={h} style={{ textAlign: 'left', padding: 6, borderBottom: '2px solid #e2e8f0' }}>{h}</th>)}</tr></thead>
           <tbody>
-            {Object.entries(rows).map(([plot, r]) => <tr key={plot}><td style={{ padding: 6 }}>{plot} <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} title="Season report for the bank or a crop-insurance claim" onClick={() => download(`/api/v1/plots/report.pdf?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_season.pdf`)}><Download size={12} /> PDF</button></td><td style={{ padding: 6 }}>{rs(r.spent)}</td><td style={{ padding: 6 }}>{rs(r.earned)}</td>{profitCell(r)}</tr>)}
+            {Object.entries(rows).map(([plot, r]) => <tr key={plot}><td style={{ padding: 6 }}>{plot} <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} title="Season report for the bank or a crop-insurance claim" onClick={() => download(`/api/v1/plots/report.pdf?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_season.pdf`)}><Download size={12} /> PDF</button> <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} title="Print a QR sticker: any phone camera opens this plot" onClick={() => download(`/api/v1/plots/qr.svg?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_qr.svg`)}>QR</button></td><td style={{ padding: 6 }}>{rs(r.spent)}</td><td style={{ padding: 6 }}>{rs(r.earned)}</td>{profitCell(r)}</tr>)}
             {Object.keys(rows).length > 1 && <tr style={{ borderTop: '2px solid #e2e8f0' }}><td style={{ padding: 6 }}><b>All plots</b></td><td style={{ padding: 6 }}>{rs(total.spent)}</td><td style={{ padding: 6 }}>{rs(total.earned)}</td>{profitCell(total)}</tr>}
           </tbody>
         </table>
@@ -365,6 +448,7 @@ function ProfitBook({ api, download }) {
           ))}</tbody>
         </table>
       )}
+      <LabourBook api={api} entries={entries} />
       <p style={muted}>Profit = money from sales − all costs written in the diary. The phone app's farm diary shows the same entries.</p>
     </div>
   );
@@ -455,11 +539,13 @@ export default function FarmerPanel({ apiBase }) {
         </form>
       ) : (
         <>
+          <PlotFromQr api={api} download={download} />
           <NearbyAlerts api={api} />
           <SprayAndWeather api={api} location={user?.location || ''} />
           <MarketPrices api={api} />
           <FertilizerCalculator api={api} />
           <CropCalendar api={api} />
+          <FarmGuides api={api} />
           <MyScans api={api} download={download} />
           <ProfitBook api={api} download={download} />
         </>
