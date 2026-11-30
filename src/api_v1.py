@@ -1538,6 +1538,81 @@ def rotation(last_crop: str = Query(..., max_length=40)):
     return r
 
 
+class DiaryTextIn(BaseModel):
+    text: str = Field(..., min_length=3, max_length=500)
+
+
+async def _photo(file: UploadFile):
+    try:
+        return await _image_from_upload(file), None
+    except inference_service.InferenceError as exc:
+        return None, _error(exc)
+
+
+@router.post("/api/v1/read/bill")
+async def read_bill(file: UploadFile = File(...), user: dict = Depends(auth.current_user)):
+    """Shop bill photo -> draft diary entries (the farmer checks them before saving)."""
+    from src import photo_reader
+
+    image, err = await _photo(file)
+    if err:
+        return err
+    try:
+        return await asyncio.to_thread(photo_reader.read_bill, image)
+    except farm_advisor.AdvisorUnavailable as exc:
+        raise HTTPException(status_code=503, detail=f"Bill reader unavailable: {exc}") from None
+
+
+@router.post("/api/v1/read/pesticide")
+async def read_pesticide(file: UploadFile = File(...), scan_id: int | None = Form(None), user: dict = Depends(auth.current_user)):
+    """Pesticide label photo -> active ingredient, waiting period, banned-in-India check, fit with one of the farmer's scans."""
+    from src import photo_reader
+
+    scan = _visible_scan(scan_id, user) if scan_id else None
+    image, err = await _photo(file)
+    if err:
+        return err
+    try:
+        return await asyncio.to_thread(photo_reader.read_pesticide, image, scan)
+    except farm_advisor.AdvisorUnavailable as exc:
+        raise HTTPException(status_code=503, detail=f"Label reader unavailable: {exc}") from None
+
+
+@router.post("/api/v1/diary/from-text")
+async def diary_from_text(body: DiaryTextIn, user: dict = Depends(auth.current_user)):
+    """A sentence about farm work -> one draft diary entry (not saved)."""
+    from src import photo_reader
+
+    try:
+        return await asyncio.to_thread(photo_reader.diary_from_text, body.text.strip())
+    except farm_advisor.AdvisorUnavailable as exc:
+        raise HTTPException(status_code=503, detail=f"Local AI unavailable: {exc}") from None
+
+
+@router.post("/api/v1/diary/from-speech")
+async def diary_from_speech(file: UploadFile = File(...), language: str = Form("auto", max_length=8),
+                            user: dict = Depends(auth.current_user)):
+    """Spoken note (16-bit WAV) -> text (Whisper on the laptop) -> one draft diary entry (not saved)."""
+    from src import photo_reader
+
+    data = await file.read(6 * 1024 * 1024 + 1)
+    if not data or len(data) > 6 * 1024 * 1024:
+        return _speech_error(speech.SpeechError(400 if not data else 413, "invalid_audio", "The recording is empty or too long."))
+    try:
+        audio = speech.decode_wav(data)
+        async with _speech_lock:
+            heard = await asyncio.to_thread(speech.transcribe, audio, None if language == "auto" else languages.normalize(language))
+    except speech.SpeechError as exc:
+        return _speech_error(exc)
+    text = (heard.get("text") or "").strip()
+    if len(text) < 3:
+        raise HTTPException(status_code=422, detail="Nothing was heard. Speak closer to the phone and try again.")
+    try:
+        return await asyncio.to_thread(photo_reader.diary_from_text, text)
+    except farm_advisor.AdvisorUnavailable as exc:
+        raise HTTPException(status_code=503, detail=f"Local AI unavailable: {exc}") from None
+
+
 @router.get("/api/v1/fertilizer")
 def fertilizer(
     n: float = Query(..., ge=0, le=1000),

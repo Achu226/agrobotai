@@ -229,3 +229,29 @@ def test_plot_qr_sticker_and_public_library(phone):
     assert res.headers["x-plot-link"].endswith("/#farm&plot=North%20field")
     assert phone.get("/api/v1/plots/qr.svg?plot=North").status_code == 401
     assert phone.get("/api/v1/library?language=en").status_code == 200  # public fact sheets for the website page
+
+
+def test_readers_refuse_wrong_photos_and_draft_diary(phone, monkeypatch):
+    from src import photo_reader
+    from tests.conftest import jpeg_bytes, leaf_image
+
+    _install_both()
+    me, _ = _register(phone, username="reader_farmer")
+    other, _ = _register(phone, username="reader_other")
+    monkeypatch.setattr(photo_reader, "_ask", lambda prompt, jpeg, model: {"what": "A green leaf", "heading": ""})
+    files = {"file": ("x.jpg", jpeg_bytes(leaf_image(1)), "image/jpeg")}
+    assert phone.post("/api/v1/read/bill", headers=me, files=files).json()["is_bill"] is False
+    assert phone.post("/api/v1/read/pesticide", headers=me, files=files).json()["is_label"] is False
+    scan_id = _analyze(phone, me).json()["scan"]["id"]
+    assert phone.post("/api/v1/read/pesticide", headers=other, files=files, data={"scan_id": scan_id}).status_code == 404  # not your scan
+    answers = iter([{"what": "A pesticide bottle label", "heading": "SOILSHIELD"},
+                    {"product": "SoilShield", "active_ingredients": [{"name": "Phorate", "percent": "10%"}], "type": "insecticide",
+                     "waiting_days": 30}])
+    monkeypatch.setattr(photo_reader, "_ask", lambda prompt, jpeg, model: next(answers))
+    r = phone.post("/api/v1/read/pesticide", headers=me, files=files, data={"scan_id": scan_id}).json()
+    assert r["banned"] == ["Phorate"] and r["waiting_days"] == 30 and r["fit"]["verdict"] == "wrong_type"  # insecticide vs blight
+    monkeypatch.setattr("src.farm_advisor._complete", lambda messages, max_tokens, json_mode=False: (
+        '{"kind": "fertilizer", "product": "urea", "cost": 500, "days_ago": 0}', "test-model"))
+    d = phone.post("/api/v1/diary/from-text", headers=me, json={"text": "spent 500 on urea today"}).json()
+    assert d["kind"] == "fertilizer" and d["cost"] == 500 and d["product"] == "urea"
+    assert phone.get("/api/v1/diary", headers=me).json()["entries"] == []  # a draft is never saved by itself
