@@ -255,3 +255,38 @@ def test_readers_refuse_wrong_photos_and_draft_diary(phone, monkeypatch):
     d = phone.post("/api/v1/diary/from-text", headers=me, json={"text": "spent 500 on urea today"}).json()
     assert d["kind"] == "fertilizer" and d["cost"] == 500 and d["product"] == "urea"
     assert phone.get("/api/v1/diary", headers=me).json()["entries"] == []  # a draft is never saved by itself
+
+
+def test_pi_update_is_admin_only_single_and_uses_configured_host(phone, monkeypatch, tmp_path):
+    from src import config, pi_update
+
+    farmer, _ = _register(phone, username="not_admin")
+    admin = _admin_headers(phone)
+    assert phone.post("/api/v1/admin/pi/update", headers=farmer).status_code == 403
+    monkeypatch.setattr(pi_update, "LOG", tmp_path / "pi_update.log")
+    monkeypatch.setattr(pi_update.os, "name", "nt")
+    monkeypatch.setattr(config, "PI_URL", "")
+    assert "PI_URL" in phone.post("/api/v1/admin/pi/update", headers=admin).json()["error"]
+    monkeypatch.setattr(config, "PI_URL", "http://192.168.1.20:8000")
+    calls = []
+
+    class FakeProc:
+        returncode = 0
+
+        def __init__(self, args, **kw):
+            calls.append(args)
+            kw["stdout"].write("ALL CHECKS PASSED\n")
+            kw["stdout"].flush()
+            self.done = False
+
+        def poll(self):
+            return 0 if self.done else None
+
+    monkeypatch.setattr(pi_update.subprocess, "Popen", FakeProc)
+    monkeypatch.setattr(pi_update, "_state", {"proc": None, "started_at": None, "finished_at": None, "host": None})
+    first = phone.post("/api/v1/admin/pi/update", headers=admin).json()
+    assert first["started"] and first["running"] and calls[0][-3:] == ["-PiHost", "192.168.1.20", "-UpdateOnly"]
+    assert phone.post("/api/v1/admin/pi/update", headers=admin).json()["error"] == "An update is already running."
+    pi_update._state["proc"].done = True
+    done = phone.get("/api/v1/admin/pi/update", headers=admin).json()
+    assert not done["running"] and done["passed"] and done["exit_code"] == 0 and len(calls) == 1

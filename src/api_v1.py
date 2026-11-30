@@ -919,6 +919,21 @@ def device_report(x_status_token: str = Header("", alias="X-Status-Token")):
     }
 
 
+@router.post("/api/v1/admin/pi/update")
+def admin_pi_update(admin: dict = Depends(auth.require_admin)):
+    """Start updating the Raspberry Pi with this laptop's code (scripts/deploy_to_pi.ps1 -UpdateOnly)."""
+    from src import pi_update
+
+    return pi_update.start()
+
+
+@router.get("/api/v1/admin/pi/update")
+def admin_pi_update_status(admin: dict = Depends(auth.require_admin)):
+    from src import pi_update
+
+    return pi_update.status()
+
+
 @router.get("/api/v1/admin/pi")
 def admin_pi(admin: dict = Depends(auth.require_admin)):
     """The Raspberry Pi's report, fetched by the laptop for its admin page. Real data or a clear error."""

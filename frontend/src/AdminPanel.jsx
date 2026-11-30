@@ -251,6 +251,42 @@ function AccuracySection({ acc, th, td }) {
   );
 }
 
+// One-click update of the Raspberry Pi with this laptop's code (runs scripts/deploy_to_pi.ps1 -UpdateOnly)
+function PiUpdate({ api }) {
+  const [st, setSt] = useState(null);
+  const [err, setErr] = useState(null);
+  const poll = useCallback(() => api('/api/v1/admin/pi/update').then(setSt, (e) => setErr(e.message)), [api]);
+  useEffect(() => { poll(); }, [poll]);
+  useEffect(() => {
+    if (!st?.running) return undefined;
+    const id = setInterval(poll, 3000);
+    return () => clearInterval(id);
+  }, [st?.running, poll]);
+  if (!st) return null;
+  const start = async () => {
+    if (!window.confirm(`Copy this laptop's code to the Pi (${st.host}) and restart its server? Scans on the Pi pause for about a minute.`)) return;
+    try {
+      const r = await api('/api/v1/admin/pi/update', { method: 'POST', body: '{}' });
+      if (!r.started) setErr(r.error); else { setErr(null); setSt(r); }
+    } catch (e) { setErr(e.message); }
+  };
+  return (
+    <div className="card-section">
+      <div className="section-title"><RefreshCw size={18} /> Update the Raspberry Pi {st.host && <span style={{ color: '#64748b', fontSize: 13, fontWeight: 400 }}>· {st.host}</span>}</div>
+      {!st.available ? <p style={{ color: '#64748b' }}>{st.reason}</p> : (
+        <button className="btn-primary" disabled={st.running} onClick={start}>{st.running ? 'Updating… (a few minutes)' : 'Update the Pi now'}</button>
+      )}
+      {err && <p style={{ color: '#b91c1c' }}>{err}</p>}
+      {st.finished_at && !st.running && (
+        <p style={{ fontWeight: 700, color: st.passed ? '#047857' : '#b91c1c' }}>
+          {st.passed ? `✅ Pi updated and all checks passed (${fmt(st.finished_at)})` : `❌ Update did not finish (exit ${st.exit_code}). See the log; a weak Pi Wi-Fi often breaks the copy: try again.`}
+        </p>
+      )}
+      {st.log?.length > 0 && <pre style={{ background: '#0f172a', color: '#e2e8f0', padding: 10, borderRadius: 8, fontSize: 12, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{st.log.join('\n')}</pre>}
+    </div>
+  );
+}
+
 export default function AdminPanel({ apiBase }) {
   const [token, setToken] = useState(() => {
     try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
@@ -411,6 +447,8 @@ export default function AdminPanel({ apiBase }) {
       <OutbreakSection sources={[['Laptop', data?.outbreaks], ['Raspberry Pi', data?.pi?.ok ? data.pi.outbreaks : null]]} th={th} td={td} onExport={exportOutbreaks} />
 
       {data?.pi?.configured && <PiSection pi={data.pi} th={th} td={td} />}
+
+      <PiUpdate api={api} />
 
       <div className="card-section" style={{ overflowX: 'auto' }}>
         <div className="section-title"><Wifi size={18} /> Who is logged in ({online.length} online)</div>
