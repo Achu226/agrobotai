@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -109,6 +110,33 @@ class _DiaryViewState extends State<DiaryView> {
     await _refresh(); // _load schedules the phone reminders for the new entries
   }
 
+  /// Shop bill photo -> items read by the laptop -> the farmer ticks what to save and picks the plot.
+  Future<void> _billPhoto() async {
+    final file = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 90);
+    if (file == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final api = context.read<SessionState>().api;
+    messenger.showSnackBar(SnackBar(content: Text(context.tr('Reading the bill…'))));
+    Map<String, dynamic> r;
+    try {
+      r = await api.readBill(await file.readAsBytes());
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    if (!mounted) return;
+    final items = (r['items'] as List? ?? const []).cast<Map<String, dynamic>>();
+    if (r['is_bill'] != true || items.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(context.tr('This does not look like a shop bill. Take the photo straight, in good light.'))));
+      return;
+    }
+    final saved = await showDialog<int>(context: context, builder: (_) => _BillDialog(bill: r, items: items));
+    if (saved != null && mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(context.tr('{n} entries saved in the diary', {'n': saved}))));
+      await _refresh();
+    }
+  }
+
   /// Sends the diary as a CSV file (opens in Excel) through the phone's share sheet.
   Future<void> _shareRecords() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -177,6 +205,7 @@ class _DiaryViewState extends State<DiaryView> {
           return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
             add,
             OutlinedButton.icon(onPressed: _calendar, icon: const Icon(Icons.calendar_month), label: Text(context.tr('Make crop calendar'))),
+            OutlinedButton.icon(onPressed: _billPhoto, icon: const Icon(Icons.receipt_long), label: Text(context.tr('Photo of a shop bill'))),
             if (entries.isNotEmpty)
               TextButton.icon(
                   onPressed: _shareRecords, icon: const Icon(Icons.ios_share), label: Text(context.tr('Share records (Excel file)'))),
@@ -381,6 +410,76 @@ class _CalendarFormState extends State<_CalendarForm> {
   }
 }
 
+/// Items read from a bill: tick the ones to save, choose the plot, then they go into the diary.
+class _BillDialog extends StatefulWidget {
+  const _BillDialog({required this.bill, required this.items});
+
+  final Map<String, dynamic> bill;
+  final List<Map<String, dynamic>> items;
+
+  @override
+  State<_BillDialog> createState() => _BillDialogState();
+}
+
+class _BillDialogState extends State<_BillDialog> {
+  late final _pick = List<bool>.filled(widget.items.length, true);
+  final _plot = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _plot.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final api = context.read<SessionState>().api;
+    setState(() => _saving = true);
+    var n = 0;
+    final day = (widget.bill['date'] as String?) ?? _iso(DateTime.now());
+    for (var i = 0; i < widget.items.length; i++) {
+      if (!_pick[i]) continue;
+      final it = widget.items[i];
+      await api.addDiaryEntry({
+        'plot': _plot.text.trim(),
+        'kind': it['kind'] ?? 'note',
+        'product': '${it['name']}',
+        'quantity': '${it['quantity'] ?? ''}',
+        if (it['amount'] is num) 'cost': it['amount'],
+        'note': [if (widget.bill['shop'] != null) widget.bill['shop'], context.tr('from a bill photo')].join(' • '),
+        'done_on': day,
+      });
+      n++;
+    }
+    if (mounted) Navigator.pop(context, n);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text('${widget.bill['shop'] ?? context.tr('Bill')}${widget.bill['date'] != null ? ' • ${widget.bill['date']}' : ''}'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(context.tr('Check each line against the bill before saving.'), style: const TextStyle(fontSize: 12)),
+            for (var i = 0; i < widget.items.length; i++)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _pick[i],
+                onChanged: (v) => setState(() => _pick[i] = v ?? false),
+                title: Text('${widget.items[i]['name']}'),
+                subtitle: Text('${context.tr(diaryKinds[widget.items[i]['kind']]?.$1 ?? 'Note')} • ${widget.items[i]['quantity'] ?? ''} • '
+                    '${widget.items[i]['amount'] is num ? '₹${(widget.items[i]['amount'] as num).round()}' : '—'}'),
+              ),
+            if (widget.bill['total'] is num) Text('${context.tr('Bill total')}: ₹${(widget.bill['total'] as num).round()}'),
+            TextField(controller: _plot, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: context.tr('Plot / field name'))),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.tr('Cancel'))),
+          FilledButton(onPressed: _saving || _plot.text.trim().isEmpty ? null : _save, child: Text(context.tr('Save'))),
+        ],
+      );
+}
+
 class _DiaryForm extends StatefulWidget {
   const _DiaryForm();
 
@@ -448,6 +547,22 @@ class _DiaryFormState extends State<_DiaryForm> {
       if (wav == null || wav.isEmpty) return;
       final text = '${(await api.transcribe(wav))['text'] ?? ''}'.trim();
       if (text.isNotEmpty) _note.text = [_note.text.trim(), text].where((t) => t.isNotEmpty).join(' ');
+      // "spent 500 rupees on urea today" -> fill the fields too (the farmer checks them before saving)
+      if (text.length >= 3) {
+        try {
+          final d = await api.diaryFromText(text);
+          if (!mounted) return;
+          setState(() {
+            if (diaryKinds.containsKey(d['kind']) && d['kind'] != 'note') _kind = d['kind'] as String;
+            if ('${d['product'] ?? ''}'.isNotEmpty) _product.text = '${d['product']}';
+            if ('${d['quantity'] ?? ''}'.isNotEmpty) _quantity.text = '${d['quantity']}';
+            if (d['cost'] is num) _cost.text = '${(d['cost'] as num) == (d['cost'] as num).roundToDouble() ? (d['cost'] as num).round() : d['cost']}';
+            _doneOn = DateTime.tryParse('${d['done_on']}') ?? _doneOn;
+          });
+        } on ApiException {
+          // the note text is kept; the fields stay for the farmer to fill
+        }
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -508,6 +623,7 @@ class _DiaryFormState extends State<_DiaryForm> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            key: ValueKey(_kind), // voice can change it
             initialValue: _kind,
             decoration: deco('What was done'),
             items: [

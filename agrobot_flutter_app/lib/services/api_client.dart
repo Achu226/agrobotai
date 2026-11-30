@@ -187,6 +187,24 @@ class AgrobotApi {
   Future<List<Map<String, dynamic>>> labour() async =>
       ((await _getJson('/api/v1/labour'))['workers'] as List? ?? const []).cast<Map<String, dynamic>>();
 
+  /// Shop bill photo -> draft diary items (is_bill false when the photo is not a bill).
+  Future<Map<String, dynamic>> readBill(Uint8List jpeg) => _postPhoto('/api/v1/read/bill', jpeg);
+
+  /// Pesticide label photo -> ingredients, waiting period, banned check, and fit with scan [scanId].
+  Future<Map<String, dynamic>> readPesticide(Uint8List jpeg, {int? scanId}) =>
+      _postPhoto('/api/v1/read/pesticide', jpeg, fields: {if (scanId != null) 'scan_id': '$scanId'});
+
+  /// A sentence about farm work -> one draft diary entry (not saved).
+  Future<Map<String, dynamic>> diaryFromText(String text) => _postJson('/api/v1/diary/from-text', {'text': text});
+
+  Future<Map<String, dynamic>> _postPhoto(String path, Uint8List jpeg, {Map<String, String> fields = const {}}) async {
+    final req = http.MultipartRequest('POST', _uri(path))
+      ..headers.addAll(_authHeaders)
+      ..fields.addAll(fields)
+      ..files.add(http.MultipartFile.fromBytes('file', jpeg, filename: 'photo.jpg'));
+    return _decode(await _send(() async => http.Response.fromStream(await _client.send(req)), const Duration(seconds: 240)));
+  }
+
   /// The disease model for scanning with no connection (classes, names, calibration; `available` false if none).
   Future<Map<String, dynamic>> phoneModelInfo() =>
       _getJson('/api/v1/phone-model/info');

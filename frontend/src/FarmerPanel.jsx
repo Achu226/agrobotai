@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, CalendarDays, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, FlaskConical, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
 
 // Farmer's own page on the website (open http://localhost:8000/#farm): the same tools as the phone app's
 // Weather tab and farm diary. Signs in with the farmer's app account; everything comes from /api/v1.
@@ -379,6 +379,97 @@ function PlotFromQr({ api, download }) {
   );
 }
 
+// Shop bill photo -> the laptop reads the items -> tick and save them into the diary
+function BillUpload({ api, onSaved }) {
+  const [bill, setBill] = useState(null);
+  const [pick, setPick] = useState([]);
+  const [plot, setPlot] = useState('');
+  const [msg, setMsg] = useState(null);
+  const read = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('Reading the bill… (up to a minute)');
+    setBill(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const r = await api('/api/v1/read/bill', { method: 'POST', body });
+      if (!r.is_bill || !r.items.length) { setMsg('This does not look like a shop bill. Take the photo straight, in good light.'); return; }
+      setBill(r); setPick(r.items.map(() => true)); setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  const save = async () => {
+    let n = 0;
+    for (const [i, it] of bill.items.entries()) {
+      if (!pick[i]) continue;
+      await api('/api/v1/diary', { method: 'POST', body: JSON.stringify({ plot, kind: it.kind, product: it.name, quantity: it.quantity || '',
+        cost: it.amount, note: [bill.shop, 'from a bill photo'].filter(Boolean).join(' • '), done_on: bill.date || today() }) });
+      n += 1;
+    }
+    setBill(null); setMsg(`${n} entries saved in the diary.`); onSaved();
+  };
+  return (
+    <div style={{ margin: '8px 0' }}>
+      <label className="btn-secondary" style={{ cursor: 'pointer', display: 'inline-block' }}>📷 Upload a shop bill photo<input type="file" accept="image/*" onChange={read} style={{ display: 'none' }} /></label>
+      {msg && <span style={{ marginLeft: 8, color: '#b45309' }}>{msg}</span>}
+      {bill && (
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 10, marginTop: 8 }}>
+          <b>{bill.shop || 'Bill'}{bill.date ? ` · ${bill.date}` : ''}</b> <span style={muted}>Check each line against the bill.</span>
+          {bill.items.map((it, i) => (
+            <label key={i} style={{ display: 'block' }}><input type="checkbox" checked={pick[i]} onChange={(e) => setPick(pick.map((v, j) => (j === i ? e.target.checked : v)))} />
+              {' '}{it.name} · {KINDS[it.kind] || it.kind} · {it.quantity || '—'} · {it.amount != null ? rs(it.amount) : '—'}</label>
+          ))}
+          {bill.total != null && <p style={muted}>Bill total: {rs(bill.total)}</p>}
+          <label>Plot <input value={plot} onChange={(e) => setPlot(e.target.value)} maxLength={60} style={input} /></label>
+          <button className="btn-primary" disabled={!plot.trim()} onClick={save}>Save ticked items</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Pesticide label photo -> banned in India?, waiting period, and whether it fits one of the farmer's scans
+function PesticideCheck({ api }) {
+  const [scans, setScans] = useState([]);
+  const [scanId, setScanId] = useState('');
+  const [r, setR] = useState(null);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => { api('/api/v1/scans?limit=20').then((b) => setScans(b.scans.filter((x) => x.disease_state === 'disease_detected' || x.pest_state === 'pest_detected')), () => setScans([])); }, [api]);
+  const read = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('Reading the label… (up to a minute)'); setR(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      if (scanId) body.append('scan_id', scanId);
+      setR(await api('/api/v1/read/pesticide', { method: 'POST', body })); setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  return (
+    <div className="card-section">
+      <div className="section-title"><FlaskConical size={18} /> Pesticide bottle check</div>
+      <p style={muted}>Photograph the front of the bottle or packet before spraying. The laptop reads the label.</p>
+      <label>For which scan? <select value={scanId} onChange={(e) => setScanId(e.target.value)} style={input}>
+        <option value="">— no scan —</option>{scans.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.disease_label || x.pest_label} ({x.received_at?.slice(0, 10)})</option>)}</select></label>
+      <label className="btn-secondary" style={{ cursor: 'pointer', display: 'inline-block', marginTop: 8 }}>📷 Upload label photo<input type="file" accept="image/*" onChange={read} style={{ display: 'none' }} /></label>
+      {msg && <p style={{ color: '#b45309' }}>{msg}</p>}
+      {r && !r.is_label && <p>This does not look like a pesticide label.</p>}
+      {r?.is_label && (
+        <div style={{ marginTop: 8 }}>
+          <b>{r.product}</b> · {r.active_ingredients.map((i) => `${i.name} ${i.percent || ''}`).join(', ')} · {r.type}
+          {r.banned.length > 0 && <p style={{ background: '#fee2e2', color: '#991b1b', padding: 8, borderRadius: 8, fontWeight: 700 }}>⛔ BANNED in India: {r.banned.join(', ')}. Do not use it. <span style={{ fontWeight: 400 }}>{r.banned_note}</span></p>}
+          {r.fit && <p style={{ color: r.fit.verdict === 'listed' ? '#15803d' : '#b45309', fontWeight: 600 }}>{r.fit.message}</p>}
+          {r.waiting_days != null && <p>Waiting period {r.waiting_days} days: harvest from <b>{r.harvest_safe_from}</b>.</p>}
+          <p style={muted}>Read from the photo. Check the label yourself before spraying.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ProfitBook({ api, download }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
@@ -448,6 +539,7 @@ function ProfitBook({ api, download }) {
           ))}</tbody>
         </table>
       )}
+      <BillUpload api={api} onSaved={load} />
       <LabourBook api={api} entries={entries} />
       <p style={muted}>Profit = money from sales − all costs written in the diary. The phone app's farm diary shows the same entries.</p>
     </div>
@@ -546,6 +638,7 @@ export default function FarmerPanel({ apiBase }) {
           <FertilizerCalculator api={api} />
           <CropCalendar api={api} />
           <FarmGuides api={api} />
+          <PesticideCheck api={api} />
           <MyScans api={api} download={download} />
           <ProfitBook api={api} download={download} />
         </>
