@@ -951,6 +951,43 @@ def phone_model_file(user: dict = Depends(auth.current_user)):
     return FileResponse(path, media_type="application/octet-stream", filename="disease_model_phone.onnx")
 
 
+@router.get("/api/v1/insurance-premium")
+def insurance_premium(season: str = Query(..., pattern="^(kharif|rabi|commercial)$"),
+                      sum_insured_per_acre: float = Query(..., gt=0, le=10_000_000), acres: float = Query(1.0, gt=0, le=10_000),
+                      user: dict = Depends(auth.current_user)):
+    """Farmer's share of the PMFBY crop-insurance premium for the sum insured the bank gives."""
+    from src import farm_money
+
+    return farm_money.insurance_premium(season, sum_insured_per_acre, acres)
+
+
+@router.get("/api/v1/labour")
+def labour(user: dict = Depends(auth.current_user)):
+    """Labour book: days and wages per worker, from the diary's labour entries."""
+    from src import farm_money
+
+    return {"workers": farm_money.labour_book(store.list_diary(user["id"]))}
+
+
+@router.get("/api/v1/guides")
+def guides(language: str = Query("en", max_length=8)):
+    """Spray safety, government schemes and the crops the rotation helper knows (public: no login)."""
+    from src import farm_guides
+
+    return farm_guides.guides(languages.normalize(language))
+
+
+@router.get("/api/v1/rotation")
+def rotation(last_crop: str = Query(..., max_length=40)):
+    """What to grow next on a plot after `last_crop` (public: no login)."""
+    from src import farm_guides
+
+    r = farm_guides.rotation(last_crop)
+    if r is None:
+        raise HTTPException(status_code=422, detail=f"No rotation advice for {last_crop}.")
+    return r
+
+
 @router.get("/api/v1/fertilizer")
 def fertilizer(n: float = Query(..., ge=0, le=1000), p2o5: float = Query(..., ge=0, le=1000), k2o: float = Query(..., ge=0, le=1000),
                acres: float = Query(1.0, gt=0, le=1000), dose_per: str = Query("acre", pattern="^(acre|hectare)$"),

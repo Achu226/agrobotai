@@ -200,3 +200,23 @@ def test_phone_model_endpoints(phone, monkeypatch, tmp_path):
     assert phone.get("/api/v1/phone-model").status_code == 401
     (tmp_path / "phone" / "disease_model.json").write_text(json.dumps({"classes": ["old"]}))
     assert phone.get("/api/v1/phone-model/info", headers=me).json() == {"available": False}  # stale phone model
+
+
+def test_insurance_premium_and_labour_book(phone):
+    me, _ = _register(phone, username="money_farmer")
+    p = phone.get("/api/v1/insurance-premium?season=rabi&sum_insured_per_acre=30000&acres=2", headers=me).json()
+    assert p["farmer_pays"] == 900 and p["farmer_share_pct"] == 1.5
+    assert phone.get("/api/v1/insurance-premium?season=summer&sum_insured_per_acre=1", headers=me).status_code == 422
+    for q, c in (("2", 1000), ("1", 500)):
+        phone.post("/api/v1/diary", headers=me, json={"plot": "North", "kind": "labour", "product": "Murugan", "quantity": q,
+                                                      "cost": c, "done_on": "2026-11-01"})
+    workers = phone.get("/api/v1/labour", headers=me).json()["workers"]
+    assert [(w["name"], w["days"], w["paid"]) for w in workers] == [("Murugan", 3.0, 1500)]
+
+
+def test_guides_and_rotation_are_public(phone):
+    g = phone.get("/api/v1/guides?language=ta").json()
+    assert g["language"] == "ta" and len(g["spray_safety"]) >= 6 and any("PM-KISAN" in s["name"] or "கிசான்" in s["name"] for s in g["schemes"])
+    r = phone.get("/api/v1/rotation?last_crop=Tomato").json()
+    assert "Potato" in r["avoid"] and r["why"]["ta"]
+    assert phone.get("/api/v1/rotation?last_crop=Mango").status_code == 422

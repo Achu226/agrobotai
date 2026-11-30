@@ -1,0 +1,267 @@
+"""Static farmer guides in English and Tamil, shared by the app and the website.
+
+spray safety: general safe-use rules from the Insecticides Act label requirements and FAO/ICAR guidance.
+schemes: central and Tamil Nadu schemes with their official sites; rules and amounts change, so every entry says to
+  confirm on the official site (checked 2026-11-30).
+rotation: plant families that share soil-borne diseases and pests should not follow each other on the same plot.
+"""
+
+from __future__ import annotations
+
+SPRAY_SAFETY = [
+    (
+        "Read the label: right pest, right dose, right crop. Never mix products unless the label allows it.",
+        "லேபிளைப் படியுங்கள்: சரியான பூச்சி, சரியான அளவு, சரியான பயிர். லேபிள் அனுமதித்தால் மட்டுமே மருந்துகளைக் கலக்கவும்.",
+    ),
+    (
+        "Wear gloves, a mask, full sleeves, long trousers and shoes. Cover your eyes.",
+        "கையுறை, முகக்கவசம், முழுக்கைச் சட்டை, நீண்ட கால்சட்டை, காலணி அணியுங்கள். கண்களை மூடிக்கொள்ளுங்கள்.",
+    ),
+    (
+        "Spray with the wind at your back, never into the wind. Do not spray in strong wind, rain or midday heat.",
+        "காற்று உங்கள் முதுகுக்குப் பின்னால் இருக்கும்படி தெளிக்கவும்; காற்றுக்கு எதிராகத் தெளிக்க வேண்டாம். பலத்த காற்று, மழை, மதிய வெயிலில் தெளிக்க வேண்டாம்.",
+    ),
+    (
+        "Do not eat, drink, smoke or chew while spraying. Keep children and animals away.",
+        "தெளிக்கும்போது உண்ணவோ, குடிக்கவோ, புகைக்கவோ, மெல்லவோ வேண்டாம். குழந்தைகளையும் கால்நடைகளையும் தள்ளி வையுங்கள்.",
+    ),
+    (
+        "After spraying, wash hands, face and clothes with soap. Wash the sprayer away from wells and ponds.",
+        "தெளித்த பின் கை, முகம், உடைகளைச் சோப்பால் கழுவுங்கள். தெளிப்பானைக் கிணறு, குளத்திலிருந்து தள்ளிக் கழுவுங்கள்.",
+    ),
+    (
+        "Keep people out of the field for the re-entry time on the label (at least 24 hours if not given).",
+        "லேபிளில் உள்ள நேரம் வரை (குறிப்பிடாவிட்டால் குறைந்தது 24 மணி நேரம்) வயலுக்குள் யாரும் செல்ல வேண்டாம்.",
+    ),
+    (
+        "Harvest only after the waiting period on the label. Do not reuse empty pesticide containers; puncture and bury them.",
+        "லேபிளில் உள்ள காத்திருப்புக் காலம் முடிந்த பின்பே அறுவடை செய்யுங்கள். காலி மருந்துக் கொள்கலன்களை மீண்டும் பயன்படுத்த வேண்டாம்; துளையிட்டுப் புதையுங்கள்.",
+    ),
+    (
+        "Feeling dizzy, sick or short of breath? Stop, wash, and go to the doctor with the label. Poison help: 1800-116-117 (AIIMS, toll-free).",
+        "தலைசுற்றல், வாந்தி, மூச்சுத் திணறல் இருந்தால்: நிறுத்தி, கழுவி, லேபிளுடன் மருத்துவரிடம் செல்லுங்கள். விஷ உதவி: 1800-116-117 (AIIMS, இலவசம்).",
+    ),
+]
+
+SCHEMES = [
+    {
+        "name": ("PM-KISAN", "பிஎம்-கிசான்"),
+        "what": (
+            "Rs 6,000 a year to land-holding farmer families, in three instalments to the bank account.",
+            "நிலம் உள்ள விவசாயக் குடும்பங்களுக்கு ஆண்டுக்கு ரூ.6,000, மூன்று தவணைகளாக வங்கிக் கணக்கில்.",
+        ),
+        "how": (
+            "Register at pmkisan.gov.in or the Common Service Centre with Aadhaar, land record and bank account; complete e-KYC.",
+            "ஆதார், நிலப் பதிவு, வங்கிக் கணக்குடன் pmkisan.gov.in அல்லது பொது சேவை மையத்தில் பதிவு செய்து e-KYC முடிக்கவும்.",
+        ),
+        "link": "https://pmkisan.gov.in",
+    },
+    {
+        "name": ("Crop insurance (PMFBY)", "பயிர்க் காப்பீடு (PMFBY)"),
+        "what": (
+            "Insurance against crop loss from drought, flood, pests and disease. Farmer pays 2% (kharif), 1.5% (rabi) or 5% (commercial crops).",
+            "வறட்சி, வெள்ளம், பூச்சி, நோயால் பயிர் இழப்புக்குக் காப்பீடு. விவசாயி செலுத்துவது 2% (காரீப்), 1.5% (ராபி), 5% (வணிகப் பயிர்).",
+        ),
+        "how": (
+            "Enrol through your bank, the Common Service Centre or pmfby.gov.in before the season cut-off date. Report loss within 72 hours.",
+            "பருவக் கடைசித் தேதிக்கு முன் வங்கி, பொது சேவை மையம் அல்லது pmfby.gov.in மூலம் சேருங்கள். இழப்பை 72 மணி நேரத்தில் தெரிவியுங்கள்.",
+        ),
+        "link": "https://pmfby.gov.in",
+    },
+    {
+        "name": ("Kisan Credit Card (KCC)", "கிசான் கடன் அட்டை (KCC)"),
+        "what": (
+            "Short-term crop loans at reduced interest; prompt repayment earns extra interest relief.",
+            "குறைந்த வட்டியில் குறுகியகாலப் பயிர்க் கடன்; சரியான நேரத்தில் திருப்பிச் செலுத்தினால் கூடுதல் வட்டிச் சலுகை.",
+        ),
+        "how": (
+            "Apply at any bank branch with land records and identity proof.",
+            "நிலப் பதிவும் அடையாளச் சான்றும் கொண்டு எந்த வங்கிக் கிளையிலும் விண்ணப்பிக்கவும்.",
+        ),
+        "link": "https://www.myscheme.gov.in/schemes/kcc",
+    },
+    {
+        "name": ("Soil Health Card", "மண்வள அட்டை"),
+        "what": (
+            "Free soil test with nutrient status and fertilizer advice for your field.",
+            "உங்கள் வயலுக்கு இலவச மண் பரிசோதனை, ஊட்டச்சத்து நிலை, உரப் பரிந்துரை.",
+        ),
+        "how": (
+            "Ask your agriculture officer or the soil testing lab; this app reads the card's fertilizer dose from a photo.",
+            "உங்கள் வேளாண் அலுவலர் அல்லது மண் பரிசோதனை நிலையத்தை அணுகவும்; இந்த ஆப் அட்டையின் உர அளவைப் படத்திலிருந்து படிக்கும்.",
+        ),
+        "link": "https://soilhealth.dac.gov.in",
+    },
+    {
+        "name": (
+            "Drip and sprinkler subsidy (PMKSY - Per Drop More Crop)",
+            "சொட்டு / தெளிப்பு நீர்ப்பாசன மானியம் (PMKSY)",
+        ),
+        "what": (
+            "Subsidy on drip and sprinkler irrigation; small and marginal farmers get a higher share.",
+            "சொட்டு மற்றும் தெளிப்பு நீர்ப்பாசனத்துக்கு மானியம்; சிறு, குறு விவசாயிகளுக்கு அதிகப் பங்கு.",
+        ),
+        "how": (
+            "Apply through the Tamil Nadu agriculture / horticulture department (Uzhavan app or block office).",
+            "தமிழ்நாடு வேளாண் / தோட்டக்கலைத் துறை மூலம் (உழவன் ஆப் அல்லது வட்டார அலுவலகம்) விண்ணப்பிக்கவும்.",
+        ),
+        "link": "https://pmksy.gov.in",
+    },
+    {
+        "name": ("Solar pumps (PM-KUSUM)", "சூரிய சக்தி பம்புகள் (PM-KUSUM)"),
+        "what": (
+            "Subsidy for solar irrigation pumps and solarising existing pumps.",
+            "சூரிய சக்தி நீர்ப்பாசன பம்புகளுக்கும் உள்ள பம்புகளை சூரிய சக்திக்கு மாற்றவும் மானியம்.",
+        ),
+        "how": (
+            "Apply through the state agency named on the official site.",
+            "அதிகாரப்பூர்வ தளத்தில் குறிப்பிட்ட மாநில நிறுவனம் மூலம் விண்ணப்பிக்கவும்.",
+        ),
+        "link": "https://pmkusum.mnre.gov.in",
+    },
+    {
+        "name": ("e-NAM online market", "e-NAM இணையச் சந்தை"),
+        "what": (
+            "Sell produce online across regulated markets for a better price.",
+            "நல்ல விலைக்கு ஒழுங்குமுறைச் சந்தைகளில் இணையம் மூலம் விற்கலாம்.",
+        ),
+        "how": (
+            "Register at your regulated market (mandi) or enam.gov.in.",
+            "உங்கள் ஒழுங்குமுறை விற்பனைக் கூடத்தில் அல்லது enam.gov.in-ல் பதிவு செய்யுங்கள்.",
+        ),
+        "link": "https://enam.gov.in",
+    },
+    {
+        "name": ("Uzhavan app (Tamil Nadu)", "உழவன் ஆப் (தமிழ்நாடு)"),
+        "what": (
+            "Tamil Nadu agriculture department app: schemes, subsidies, input stock, weather.",
+            "தமிழ்நாடு வேளாண் துறையின் ஆப்: திட்டங்கள், மானியங்கள், இடுபொருள் இருப்பு, வானிலை.",
+        ),
+        "how": (
+            "Install 'Uzhavan' from the Play Store and register with your mobile number.",
+            "Play Store-ல் 'உழவன்' ஆப்பை நிறுவி கைபேசி எண்ணுடன் பதிவு செய்யுங்கள்.",
+        ),
+        "link": "https://www.tnagrisnet.tn.gov.in",
+    },
+]
+SCHEMES_NOTE = (
+    "Amounts and rules change: confirm on the official site or with your agriculture officer.",
+    "தொகைகளும் விதிகளும் மாறலாம்: அதிகாரப்பூர்வ தளத்தில் அல்லது வேளாண் அலுவலரிடம் உறுதி செய்யுங்கள்.",
+)
+
+# Crops grouped by family; a family should not follow itself (shared wilt, blight, nematodes, borers)
+FAMILY = {
+    "Tomato": "nightshade",
+    "Potato": "nightshade",
+    "Brinjal": "nightshade",
+    "Bell Pepper": "nightshade",
+    "Green Chilli": "nightshade",
+    "Rice (Paddy)": "cereal",
+    "Corn (Maize)": "cereal",
+    "Wheat": "cereal",
+    "Sugarcane": "cereal",
+    "Soybean": "legume",
+    "Groundnut": "legume",
+    "Black Gram": "legume",
+    "Green Gram": "legume",
+    "Cowpea": "legume",
+    "Squash": "gourd",
+    "Cucumber": "gourd",
+    "Pumpkin": "gourd",
+    "Bitter Gourd": "gourd",
+    "Cotton": "cotton",
+    "Banana": "banana",
+}
+NEXT = {  # good next crops after each family, and why
+    "nightshade": (
+        ["Black Gram", "Green Gram", "Cowpea", "Corn (Maize)", "Rice (Paddy)"],
+        "Pulses or cereals break blights, wilts and fruit borers of the tomato family; pulses add nitrogen.",
+        "பயறு வகைகள் அல்லது தானியங்கள் தக்காளிக் குடும்ப இலைக்கருகல், வாடல், காய்ப்புழுக்களின் சுழற்சியை உடைக்கும்; பயறுகள் தழைச்சத்து சேர்க்கும்.",
+    ),
+    "cereal": (
+        ["Black Gram", "Green Gram", "Groundnut", "Cowpea", "Tomato"],
+        "After paddy or maize, pulses use leftover moisture and add nitrogen (rice-fallow pulses).",
+        "நெல் அல்லது மக்காச்சோளத்துக்குப் பின் பயறு வகைகள் மீதமுள்ள ஈரத்தைப் பயன்படுத்தி தழைச்சத்து சேர்க்கும் (நெல் தரிசுப் பயறு).",
+    ),
+    "legume": (
+        ["Corn (Maize)", "Rice (Paddy)", "Tomato", "Cotton", "Banana"],
+        "Legumes leave nitrogen in the soil: a hungry crop such as maize or cotton gains from it.",
+        "பயறுகள் மண்ணில் தழைச்சத்தை விட்டுச் செல்லும்: மக்காச்சோளம், பருத்தி போன்ற அதிக உரம் தேவைப்படும் பயிர்கள் பயன்பெறும்.",
+    ),
+    "gourd": (
+        ["Corn (Maize)", "Black Gram", "Groundnut", "Rice (Paddy)"],
+        "Gourds share fruit flies, mildews and wilts: grow a cereal or pulse before gourds again.",
+        "பூசணிக் குடும்பப் பயிர்களுக்குப் பழ ஈ, சாம்பல் நோய், வாடல் பொதுவானவை: மீண்டும் பயிரிடும் முன் தானியம் அல்லது பயறு வளர்க்கவும்.",
+    ),
+    "cotton": (
+        ["Black Gram", "Green Gram", "Corn (Maize)", "Groundnut"],
+        "Pulses after cotton cut bollworm carry-over and restore nitrogen.",
+        "பருத்திக்குப் பின் பயறுகள் காய்ப்புழுவின் தொடர்ச்சியைக் குறைத்து தழைச்சத்தை மீட்டெடுக்கும்.",
+    ),
+    "banana": (
+        ["Rice (Paddy)", "Black Gram", "Corn (Maize)", "Groundnut"],
+        "After banana, a field crop (paddy or pulses) for one season reduces Panama wilt and nematodes.",
+        "வாழைக்குப் பின் ஒரு பருவம் வயல் பயிர் (நெல் அல்லது பயறு) பனாமா வாடல், நூற்புழுக்களைக் குறைக்கும்.",
+    ),
+}
+
+
+def rotation(last_crop: str) -> dict | None:
+    """Next-crop advice after `last_crop`; None for a crop without a family entry."""
+    family = FAMILY.get(last_crop)
+    if family is None:
+        return None
+    good, why_en, why_ta = NEXT[family]
+    avoid = (
+        sorted(c for c, f in FAMILY.items() if f == family)
+        if family not in ("cotton", "banana")
+        else [last_crop]
+    )
+    return {
+        "last_crop": last_crop,
+        "family": family,
+        "good_next": [c for c in good if c != last_crop],
+        "avoid": avoid,
+        "why": {"en": why_en, "ta": why_ta},
+    }
+
+
+def guides(language: str = "en") -> dict:
+    i = 1 if language == "ta" else 0
+    return {
+        "language": "ta" if i else "en",
+        "spray_safety": [s[i] for s in SPRAY_SAFETY],
+        "schemes": [
+            {
+                "name": s["name"][i],
+                "what": s["what"][i],
+                "how": s["how"][i],
+                "link": s["link"],
+            }
+            for s in SCHEMES
+        ],
+        "schemes_note": SCHEMES_NOTE[i],
+        "checked_on": "2026-11-30",
+        "rotation_crops": sorted(FAMILY),
+    }
+
+
+if __name__ == "__main__":
+    r = rotation("Tomato")
+    assert (
+        "Potato" in r["avoid"]
+        and "Black Gram" in r["good_next"]
+        and "Tomato" not in r["good_next"]
+    )
+    assert rotation("Rice (Paddy)")["avoid"] == [
+        "Corn (Maize)",
+        "Rice (Paddy)",
+        "Sugarcane",
+        "Wheat",
+    ]
+    assert rotation("Mango") is None
+    g = guides("ta")
+    assert len(g["spray_safety"]) == len(SPRAY_SAFETY) and g["schemes"][0][
+        "link"
+    ].startswith("https://")
+    print("ok")
