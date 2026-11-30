@@ -14,6 +14,7 @@ import 'history_screen.dart';
 import 'scan_screen.dart';
 import 'sensors_screen.dart';
 import 'library_screen.dart';
+import '../widgets/pin_lock.dart';
 import 'weather_screen.dart';
 
 AppBar _appBar(BuildContext context, String subtitle) {
@@ -46,6 +47,7 @@ AppBar _appBar(BuildContext context, String subtitle) {
         icon: Icon(s.largeText ? Icons.text_decrease : Icons.text_increase),
         onPressed: () => s.setLargeText(!s.largeText),
       ),
+      IconButton(tooltip: context.tr('App PIN'), icon: const Icon(Icons.lock_outline), onPressed: () => showPinSettings(context)),
       const LanguageMenu(color: Colors.white),
       IconButton(tooltip: context.tr('Sign out'), icon: const Icon(Icons.logout), onPressed: () => s.signOut()),
     ],
