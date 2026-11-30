@@ -1628,6 +1628,24 @@ async def diary_from_speech(file: UploadFile = File(...), language: str = Form("
         raise HTTPException(status_code=503, detail=f"Local AI unavailable: {exc}") from None
 
 
+@router.post("/api/v1/produce-quality")
+async def produce_quality(file: UploadFile = File(...), language: str = Form("en", max_length=8),
+                          user: dict = Depends(auth.current_user)):
+    """Fruit / vegetable photo -> fresh, rotten or not produce (only when the model is sure)."""
+    from src import extra_models
+    from src.farm_guides import PRODUCE
+
+    image, err = await _photo(file)
+    if err:
+        return err
+    async with _inference_lock:
+        r = await asyncio.to_thread(extra_models.classify, "produce", image)
+    if r is None:
+        raise HTTPException(status_code=503, detail="The fruit quality model is not installed on this server.")
+    i = 1 if languages.normalize(language) == "ta" else 0
+    return r | {"advice": PRODUCE[r["label"]][i] if r["label"] else None}
+
+
 @router.get("/api/v1/fertilizer")
 def fertilizer(
     n: float = Query(..., ge=0, le=1000),

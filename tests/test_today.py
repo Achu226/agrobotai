@@ -290,3 +290,25 @@ def test_pi_update_is_admin_only_single_and_uses_configured_host(phone, monkeypa
     pi_update._state["proc"].done = True
     done = phone.get("/api/v1/admin/pi/update", headers=admin).json()
     assert not done["running"] and done["passed"] and done["exit_code"] == 0 and len(calls) == 1
+
+
+def test_produce_quality_and_banana_nutrient(phone, monkeypatch):
+    from src import extra_models
+    from tests.conftest import jpeg_bytes, leaf_image
+
+    me, _ = _register(phone, username="produce_farmer")
+    files = {"file": ("x.jpg", jpeg_bytes(leaf_image(1)), "image/jpeg")}
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: None)
+    assert phone.post("/api/v1/produce-quality", headers=me, files=files).status_code == 503  # model not installed
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: {"label": "rotten", "confidence": 97.0, "top": []})
+    r = phone.post("/api/v1/produce-quality", headers=me, files=files, data={"language": "ta"}).json()
+    assert r["label"] == "rotten" and "அழுகியது" in r["advice"]
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: {"label": None, "confidence": 51.0, "top": []})
+    assert phone.post("/api/v1/produce-quality", headers=me, files=files).json()["advice"] is None  # not sure: no verdict
+    from src import inference_service
+
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: {"label": "Potassium", "confidence": 95.0, "top": []})
+    n = inference_service.banana_nutrient(leaf_image(1), "en")
+    assert n["state"] == "deficiency" and "potash" in n["advice"]
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: (_ for _ in ()).throw(RuntimeError("broken")))
+    assert inference_service.banana_nutrient(leaf_image(1), "en") is None  # never breaks the scan

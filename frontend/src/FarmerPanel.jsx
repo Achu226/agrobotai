@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, CalendarDays, FlaskConical, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, FlaskConical, ShoppingBasket, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
 
 // Farmer's own page on the website (open http://localhost:8000/#farm): the same tools as the phone app's
 // Weather tab and farm diary. Signs in with the farmer's app account; everything comes from /api/v1.
@@ -473,6 +473,33 @@ function PesticideCheck({ api }) {
   );
 }
 
+// Fruit / vegetable photo -> fresh, rotten or not produce
+function ProduceCheck({ api }) {
+  const [r, setR] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const read = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('Checking…'); setR(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      setR(await api('/api/v1/produce-quality', { method: 'POST', body })); setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  const label = { fresh: '✅ Fresh', rotten: '⚠️ Rotten or damaged', not_produce: '❓ Not a fruit or vegetable' };
+  return (
+    <div className="card-section">
+      <div className="section-title"><ShoppingBasket size={18} /> Fruit & vegetable quality</div>
+      <p style={muted}>Photograph one fruit or vegetable close up before selling or storing.</p>
+      <label className="btn-secondary" style={{ cursor: 'pointer', display: 'inline-block' }}>📷 Upload photo<input type="file" accept="image/*" onChange={read} style={{ display: 'none' }} /></label>
+      {msg && <p style={{ color: '#b45309' }}>{msg}</p>}
+      {r && <p style={{ fontSize: 18 }}><b>{r.label ? label[r.label] : 'Not sure: take a closer photo of one fruit'}</b> <span style={muted}>({r.confidence}%)</span><br />{r.advice}</p>}
+    </div>
+  );
+}
+
 function ProfitBook({ api, download }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
@@ -642,6 +669,7 @@ export default function FarmerPanel({ apiBase }) {
           <CropCalendar api={api} />
           <FarmGuides api={api} />
           <PesticideCheck api={api} />
+          <ProduceCheck api={api} />
           <MyScans api={api} download={download} />
           <ProfitBook api={api} download={download} />
         </>

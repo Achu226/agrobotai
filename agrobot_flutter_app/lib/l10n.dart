@@ -746,4 +746,13 @@ const _ta = <String, String>{
   'Coffee': 'காபி',
   'Cashew': 'முந்திரி',
   'Tapioca': 'மரவள்ளி',
+  'Banana nutrients': 'வாழை ஊட்டச்சத்து',
+  'Not sure about nutrients on this photo.': 'இந்தப் படத்தில் சத்து பற்றி உறுதியில்லை.',
+  'No nutrient deficiency seen.': 'சத்துக் குறைபாடு தெரியவில்லை.',
+  'Likely deficiency': 'சாத்தியமான குறைபாடு',
+  'Check fruit or vegetable quality': 'பழம் / காய்கறி தரத்தைச் சரிபாருங்கள்',
+  'Fresh': 'புதியது',
+  'Rotten or damaged': 'அழுகியது அல்லது சேதமடைந்தது',
+  'Not a fruit or vegetable': 'பழம் அல்லது காய்கறி அல்ல',
+  'Not sure: take a closer photo of one fruit': 'உறுதியில்லை: ஒரு பழத்தை அருகில் படம் எடுங்கள்',
 };

@@ -249,6 +249,50 @@ SOILS = [
 SOIL_NOTE = ("For exact nutrients and pH, get a free Soil Health Card test.",
              "சரியான சத்து, pH அளவுக்கு இலவச மண்வள அட்டை பரிசோதனை செய்யுங்கள்.")
 
+# Banana leaf nutrient deficiencies (src/extra_models.py "banana_nutrient"): what it looks like and the usual fix.
+# General guidance only; the dose comes from the soil/leaf test or the agriculture officer.
+BANANA_NUTRIENT = {
+    "Healthy": ("No nutrient deficiency seen on this leaf.", "இந்த இலையில் சத்துக் குறைபாடு தெரியவில்லை."),
+    "Potassium": ("Potassium (K) deficiency: older leaves turn yellow-orange from the edges and dry; bunches stay small. "
+                  "Give muriate of potash (MOP) in split doses as the soil test advises.",
+                  "சாம்பல்சத்து (K) குறைபாடு: முதிர்ந்த இலைகள் ஓரத்திலிருந்து மஞ்சள்-ஆரஞ்சாகி காய்கின்றன; தார் சிறியதாக இருக்கும். "
+                  "மண் பரிசோதனைப்படி பொட்டாஷ் (MOP) பிரித்து இடவும்."),
+    "Magnesium": ("Magnesium (Mg) deficiency: yellow band between the leaf edge and the midrib on older leaves. "
+                  "Apply magnesium sulphate to the soil or as a leaf spray as advised.",
+                  "மெக்னீசியம் (Mg) குறைபாடு: முதிர்ந்த இலைகளில் ஓரத்துக்கும் நடுநரம்புக்கும் இடையே மஞ்சள் பட்டை. "
+                  "அறிவுரைப்படி மெக்னீசியம் சல்பேட்டை மண்ணில் அல்லது இலைத் தெளிப்பாக இடவும்."),
+    "Calcium": ("Calcium (Ca) deficiency: young leaves deformed or with thickened veins. "
+                "Apply lime or gypsum according to the soil pH from a soil test.",
+                "சுண்ணாம்புச்சத்து (Ca) குறைபாடு: இளம் இலைகள் உருக்குலைந்து அல்லது தடித்த நரம்புகளுடன். "
+                "மண் பரிசோதனை pH-படி சுண்ணாம்பு அல்லது ஜிப்சம் இடவும்."),
+    "Boron": ("Boron (B) deficiency: young leaves curled, wrinkled or incompletely opened. Apply borax as advised; too much is harmful.",
+              "போரான் (B) குறைபாடு: இளம் இலைகள் சுருண்டு, சுருக்கத்துடன் அல்லது முழுமையாக விரியாமல். "
+              "அறிவுரைப்படி போராக்ஸ் இடவும்; அதிகமானால் தீங்கு."),
+    "Iron": ("Iron (Fe) deficiency: young leaves pale yellow-white while veins stay green. Apply ferrous sulphate as advised.",
+             "இரும்புச்சத்து (Fe) குறைபாடு: நரம்புகள் பச்சையாக இருக்க இளம் இலைகள் வெளிர் மஞ்சள்-வெள்ளையாகும். "
+             "அறிவுரைப்படி பெரஸ் சல்பேட் இடவும்."),
+    "Manganese": ("Manganese (Mn) deficiency: yellow 'comb-tooth' pattern from the leaf edge on younger leaves. "
+                  "Apply manganese sulphate as advised.",
+                  "மாங்கனீசு (Mn) குறைபாடு: இளம் இலைகளில் ஓரத்திலிருந்து சீப்புப் பல் போன்ற மஞ்சள் கோடுகள். "
+                  "அறிவுரைப்படி மாங்கனீசு சல்பேட் இடவும்."),
+    "Sulphur": ("Sulphur (S) deficiency: young leaves turn pale yellow all over. Use a sulphur-containing fertilizer or gypsum.",
+                "கந்தகம் (S) குறைபாடு: இளம் இலைகள் முழுவதும் வெளிர் மஞ்சளாகும். கந்தகம் உள்ள உரம் அல்லது ஜிப்சம் இடவும்."),
+    "Zinc": ("Zinc (Zn) deficiency: young leaves narrow, small and pointed, with pale streaks. Apply zinc sulphate as advised.",
+             "துத்தநாகம் (Zn) குறைபாடு: இளம் இலைகள் குறுகி, சிறியதாக, கூர்மையாக, வெளிர் கோடுகளுடன். "
+             "அறிவுரைப்படி ஜிங்க் சல்பேட் இடவும்."),
+}
+NUTRIENT_NOTE = ("From one leaf photo: confirm with a soil or leaf test before buying fertilizer.",
+                 "ஒரு இலைப் படத்திலிருந்து: உரம் வாங்கும் முன் மண் அல்லது இலைப் பரிசோதனையில் உறுதி செய்யுங்கள்.")
+
+PRODUCE = {
+    "fresh": ("Fresh: good to sell or store. Keep it cool and dry, away from rotten produce.",
+              "புதியது: விற்கவோ சேமிக்கவோ ஏற்றது. குளிர்ந்த, உலர்ந்த இடத்தில், அழுகியவற்றிலிருந்து தள்ளி வையுங்கள்."),
+    "rotten": ("Rotten or damaged: sort it out now so it does not spoil the rest; do not mix it into the sale lot.",
+               "அழுகியது அல்லது சேதமடைந்தது: மற்றவை கெடாமல் இருக்க இப்போதே பிரித்து எடுங்கள்; விற்பனைக் குவியலில் கலக்க வேண்டாம்."),
+    "not_produce": ("This does not look like a fruit or vegetable. Photograph one fruit close up.",
+                    "இது பழம் அல்லது காய்கறி போலத் தெரியவில்லை. ஒரு பழத்தை அருகில் படம் எடுங்கள்."),
+}
+
 def rotation(last_crop: str) -> dict | None:
     """Next-crop advice after `last_crop`; None for a crop without a family entry."""
     family = FAMILY.get(last_crop)

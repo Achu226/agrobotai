@@ -137,6 +137,19 @@ class _ScanResultViewState extends State<ScanResultView> {
     }
   }
 
+  /// Banana leaf: nutrient deficiency from the second model (only shown when it is sure).
+  Widget _nutrientCard(Map<String, dynamic> n) => SectionCard(title: 'Banana nutrients', icon: Icons.science_outlined, children: [
+        Text(
+            n['state'] == 'unsure'
+                ? context.tr('Not sure about nutrients on this photo.')
+                : n['state'] == 'healthy'
+                    ? context.tr('No nutrient deficiency seen.')
+                    : '${context.tr('Likely deficiency')}: ${n['label']} (${n['confidence']}%)',
+            style: TextStyle(fontWeight: FontWeight.bold, color: n['state'] == 'deficiency' ? Colors.orange.shade900 : kGreen)),
+        if (n['advice'] != null) Text('${n['advice']}'),
+        Text('${n['note'] ?? ''}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+      ]);
+
   Widget _image() {
     final heatmap = AgrobotApi.decodeDataUrl(
         widget.scan.result?.gradcam?['heatmap_base64']);
@@ -294,6 +307,7 @@ class _ScanResultViewState extends State<ScanResultView> {
                   style: const TextStyle(
                       fontSize: 12, fontStyle: FontStyle.italic)),
           ]),
+      if (r.raw['nutrient'] is Map) _nutrientCard((r.raw['nutrient'] as Map).cast<String, dynamic>()),
       AdviceCard(scan: scan),
       DosageCard(scan: scan),
       if (color == Colors.red)

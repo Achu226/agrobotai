@@ -194,6 +194,10 @@ class AgrobotApi {
   Future<Map<String, dynamic>> readPesticide(Uint8List jpeg, {int? scanId}) =>
       _postPhoto('/api/v1/read/pesticide', jpeg, fields: {if (scanId != null) 'scan_id': '$scanId'});
 
+  /// Fruit / vegetable photo -> fresh, rotten or not produce (label null = not sure).
+  Future<Map<String, dynamic>> produceQuality(Uint8List jpeg, String language) =>
+      _postPhoto('/api/v1/produce-quality', jpeg, fields: {'language': language});
+
   /// A sentence about farm work -> one draft diary entry (not saved).
   Future<Map<String, dynamic>> diaryFromText(String text) => _postJson('/api/v1/diary/from-text', {'text': text});
 
