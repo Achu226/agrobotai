@@ -206,6 +206,49 @@ NEXT = {  # good next crops after each family, and why
 }
 
 
+# Tamil Nadu's main soils: how to recognise each by hand and eye, what grows well, and how to care for it.
+# (key, (name en, name ta), (look en, look ta), crops, (care en, care ta)); a soil test gives the exact numbers.
+SOILS = [
+    ("alluvial", ("Alluvial soil", "வண்டல் மண்"),
+     ("River and delta land (Cauvery delta). Soft, fine, grey to brown; not sticky; holds water well and drains.",
+      "ஆற்றுப் படுகை, டெல்டா நிலம் (காவிரி டெல்டா). மென்மையான, நுண்ணிய, சாம்பல் முதல் பழுப்பு நிறம்; ஒட்டாது; நீரை நன்கு பிடித்து வடியவும் விடும்."),
+     ["Rice (Paddy)", "Sugarcane", "Banana", "Black Gram", "Green Gram"],
+     ("Fertile: use balanced N-P-K from a soil test, green manure before paddy, and keep drains open in heavy rain.",
+      "வளமானது: மண் பரிசோதனைப்படி சமச்சீர் N-P-K, நெல்லுக்கு முன் பசுந்தாள் உரம், கனமழையில் வடிகால்களைத் திறந்து வைக்கவும்.")),
+    ("black", ("Black (cotton) soil", "கரிசல் மண்"),
+     ("Dark grey to black; very sticky when wet and cracks deeply when dry; holds a lot of water.",
+      "அடர் சாம்பல் முதல் கருப்பு; ஈரமாக இருக்கும்போது மிகவும் ஒட்டும், காய்ந்தால் ஆழமாக வெடிக்கும்; அதிக நீரைப் பிடித்து வைக்கும்."),
+     ["Cotton", "Corn (Maize)", "Green Chilli", "Black Gram", "Sugarcane"],
+     ("Do not over-water (waterlogging). Plough when just moist. Low in nitrogen and phosphorus: add farmyard manure; gypsum only if the soil test shows sodium.",
+      "அதிகம் நீர் பாய்ச்ச வேண்டாம் (நீர் தேங்கும்). சற்று ஈரமாக இருக்கும்போது உழவும். தழை, மணிச்சத்து குறைவு: தொழு உரம் இடவும்; மண் பரிசோதனையில் உவர் இருந்தால் மட்டும் ஜிப்சம்.")),
+    ("red", ("Red soil", "செம்மண்"),
+     ("Red to reddish-brown (iron); light and loose, often sandy-loam; drains fast and dries quickly.",
+      "சிவப்பு முதல் சிவப்புப் பழுப்பு (இரும்புச்சத்து); இலகுவான, தளர்வான மணல் கலந்த மண்; நீர் விரைவில் வடிந்து சீக்கிரம் காய்ந்துவிடும்."),
+     ["Groundnut", "Tomato", "Green Chilli", "Black Gram", "Banana"],
+     ("Low in organic matter and nitrogen: add compost or farmyard manure every season, mulch, use drip irrigation and split the fertilizer.",
+      "அங்ககப் பொருளும் தழைச்சத்தும் குறைவு: ஒவ்வொரு பருவமும் மட்கிய உரம் அல்லது தொழு உரம், மூடாக்கு, சொட்டு நீர்ப்பாசனம், உரத்தைப் பிரித்து இடவும்.")),
+    ("laterite", ("Laterite soil", "செம்புறை மண்"),
+     ("Brick-red, porous, hard when dry; found in hills and high-rainfall areas (Nilgiris, Kanyakumari); often acidic.",
+      "செங்கல் நிறம், துளைகள் நிறைந்தது, காய்ந்தால் கடினம்; மலை, அதிக மழைப் பகுதிகளில் (நீலகிரி, கன்னியாகுமரி); பெரும்பாலும் அமிலத்தன்மை."),
+     ["Banana", "Tea", "Coffee", "Cashew", "Tapioca"],
+     ("Often acidic and leached: apply lime only as the soil test advises, add organic matter and phosphate, and protect slopes from erosion.",
+      "அமிலத்தன்மையும் சத்து இழப்பும் அதிகம்: மண் பரிசோதனைப்படி மட்டும் சுண்ணாம்பு, அங்ககப் பொருள், மணிச்சத்து இடவும்; சரிவுகளில் மண் அரிப்பைத் தடுக்கவும்.")),
+    ("clay", ("Clay soil", "களிமண்"),
+     ("Very fine and smooth; can be rolled into a ribbon when wet; drains slowly and stays wet after rain.",
+      "மிக நுண்ணிய, வழவழப்பான மண்; ஈரமாக இருக்கும்போது நாடா போல உருட்டலாம்; நீர் மெதுவாக வடியும், மழைக்குப் பின் நீண்ட நேரம் ஈரமாக இருக்கும்."),
+     ["Rice (Paddy)", "Sugarcane", "Banana"],
+     ("Good for paddy. For vegetables use raised beds and field drains; add compost to loosen it; do not work it when wet.",
+      "நெல்லுக்கு நல்லது. காய்கறிகளுக்கு மேட்டுப் பாத்தி, வயல் வடிகால் அமைக்கவும்; தளர்த்த மட்கிய உரம் இடவும்; ஈரமாக இருக்கும்போது உழ வேண்டாம்.")),
+    ("sandy", ("Sandy (coastal) soil", "மணல் மண்"),
+     ("Loose, gritty, light-coloured; water runs straight through; common near the coast.",
+      "தளர்வான, கரகரப்பான, வெளிர் நிறம்; நீர் உடனே கீழே இறங்கிவிடும்; கடற்கரை அருகில் அதிகம்."),
+     ["Groundnut", "Cashew", "Cowpea", "Pumpkin"],
+     ("Holds little water and food: water little and often (drip is best), add plenty of organic manure, and split fertilizer into small doses.",
+      "நீரையும் சத்தையும் குறைவாகவே பிடிக்கும்: குறைவாக, அடிக்கடி நீர் பாய்ச்சவும் (சொட்டு நீர் சிறந்தது), நிறைய அங்கக உரம், உரத்தைச் சிறு அளவுகளாகப் பிரித்து இடவும்.")),
+]
+SOIL_NOTE = ("For exact nutrients and pH, get a free Soil Health Card test.",
+             "சரியான சத்து, pH அளவுக்கு இலவச மண்வள அட்டை பரிசோதனை செய்யுங்கள்.")
+
 def rotation(last_crop: str) -> dict | None:
     """Next-crop advice after `last_crop`; None for a crop without a family entry."""
     family = FAMILY.get(last_crop)
@@ -243,6 +286,8 @@ def guides(language: str = "en") -> dict:
         "schemes_note": SCHEMES_NOTE[i],
         "checked_on": "2026-11-30",
         "rotation_crops": sorted(FAMILY),
+        "soils": [{"key": k, "name": n[i], "look": look[i], "crops": crops, "care": care[i]} for k, n, look, crops, care in SOILS],
+        "soil_note": SOIL_NOTE[i],
     }
 
 
@@ -261,6 +306,7 @@ if __name__ == "__main__":
     ]
     assert rotation("Mango") is None
     g = guides("ta")
+    assert [x["key"] for x in g["soils"]] == ["alluvial", "black", "red", "laterite", "clay", "sandy"] and g["soils"][1]["name"] == "கரிசல் மண்"
     assert len(g["spray_safety"]) == len(SPRAY_SAFETY) and g["schemes"][0][
         "link"
     ].startswith("https://")

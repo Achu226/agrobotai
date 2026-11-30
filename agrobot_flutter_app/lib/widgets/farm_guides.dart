@@ -112,7 +112,22 @@ class _FarmGuidesState extends State<FarmGuides> {
                     style: const TextStyle(
                         fontSize: 12, fontStyle: FontStyle.italic)),
               ]),
-              tile(Icons.autorenew, 'Crop rotation: what to grow next', [
+              if (g['soils'] is List)
+            tile(Icons.landscape_outlined, 'Know your soil', [
+              for (final soil in (g['soils'] as List).cast<Map<String, dynamic>>())
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${soil['name']}', style: const TextStyle(fontWeight: FontWeight.bold, color: kDarkGreen)),
+                    Text('${soil['look']}'),
+                    Text('${context.tr('Good crops')}: ${(soil['crops'] as List).map((c) => context.tr('$c')).join(', ')}',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${soil['care']}', style: TextStyle(color: Colors.grey.shade800)),
+                  ]),
+                ),
+              Text('${g['soil_note'] ?? ''}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+            ]),
+          tile(Icons.autorenew, 'Crop rotation: what to grow next', [
                 _Rotation(crops: (g['rotation_crops'] as List).cast<String>())
               ]),
               tile(Icons.shield_outlined, 'Crop insurance premium (PMFBY)',

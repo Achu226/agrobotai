@@ -740,4 +740,10 @@ const _ta = <String, String>{
   'Waiting period {days} days: harvest from {date}.': 'காத்திருப்புக் காலம் {days} நாட்கள்: {date} முதல் அறுவடை செய்யலாம்.',
   'Read from the photo. Check the label yourself before spraying.': 'படத்திலிருந்து படிக்கப்பட்டது. தெளிக்கும் முன் லேபிளை நீங்களே சரிபாருங்கள்.',
   'This active ingredient is in the app\'s treatment list.': 'இந்த மூலப்பொருள் ஆப்பின் சிகிச்சைப் பட்டியலில் உள்ளது.',
+  'Know your soil': 'உங்கள் மண்ணை அறியுங்கள்',
+  'Good crops': 'ஏற்ற பயிர்கள்',
+  'Tea': 'தேயிலை',
+  'Coffee': 'காபி',
+  'Cashew': 'முந்திரி',
+  'Tapioca': 'மரவள்ளி',
 };

@@ -325,6 +325,9 @@ function FarmGuides({ api }) {
           <p key={s.link}><b>{s.name}</b> — {s.what}<br /><span style={muted}>{s.how}</span> <a href={s.link} target="_blank" rel="noreferrer">{s.link}</a></p>
         ))}
         <p style={muted}>{g.schemes_note}</p></details>
+      {g.soils && <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🪨 Know your soil</summary>
+        {g.soils.map((x) => <p key={x.key}><b>{x.name}</b> — {x.look}<br /><b>Good crops:</b> {x.crops.join(', ')}<br /><span style={muted}>{x.care}</span></p>)}
+        <p style={muted}>{g.soil_note}</p></details>}
       <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🔄 Crop rotation: what to grow next</summary>
         <label>Last crop on the plot <select defaultValue="" onChange={(e) => api(`/api/v1/rotation?last_crop=${encodeURIComponent(e.target.value)}`).then(setRot, () => setRot(null))} style={input}>
           <option value="" disabled>Choose…</option>{g.rotation_crops.map((c) => <option key={c}>{c}</option>)}</select></label>
