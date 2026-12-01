@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import hmac
 import os
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import (
@@ -23,6 +24,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from PIL import Image
 from pydantic import BaseModel, Field, field_validator
 
 from src import (
@@ -1747,7 +1749,19 @@ def alerts(user: dict = Depends(auth.current_user)):
         "alerts": field_alerts(store.latest_sensor_readings())
         + device_alerts(ds.status())
         + weather_alerts(user)
+        + price_alerts(user)
     }
+
+
+def price_alerts(user: dict) -> list[dict]:
+    """Sell alert: the latest mandi (or village) price of a crop reached the farmer's target price."""
+    out = []
+    for crop, target in store.price_targets(user["id"]).items():
+        latest = _price_trend(crop, user)["latest"]
+        if latest and latest["rs_per_kg"] >= target:
+            out.append({"code": "price_target", "device": f"price-{crop}", "crop": crop, "value": latest["rs_per_kg"],
+                        "threshold": target, "source": latest["source"]})
+    return out
 
 
 def weather_alerts(user: dict) -> list[dict]:
@@ -1778,3 +1792,166 @@ def sensor_history(
         "hours": hours,
         "readings": store.sensor_history(device_id, since),
     }
+
+
+# ---------------------------------------------------------------- harvest yield, prices, briefing, village board
+
+class PlotAreaIn(BaseModel):
+    plot: str = Field(..., min_length=1, max_length=60)
+    acres: float | None = Field(None, gt=0, le=10_000)  # null removes the size
+
+
+class PriceTargetIn(BaseModel):
+    crop: str = Field(..., min_length=2, max_length=60)
+    rs_per_kg: float | None = Field(None, gt=0, le=100_000)  # null removes the alert
+
+
+@router.get("/api/v1/yield")
+def harvest_yield(user: dict = Depends(auth.current_user)):
+    """Harvest per plot and season from the diary: kg, kg per acre, money spent/earned and profit per kg."""
+    from src import farm_records
+
+    areas = store.plot_areas(user["id"])
+    return {"rows": farm_records.yield_summary(store.list_diary(user["id"]), areas), "areas": areas}
+
+
+@router.put("/api/v1/plots/area")
+def set_plot_area(body: PlotAreaIn, user: dict = Depends(auth.current_user)):
+    store.set_plot_area(user["id"], body.plot.strip(), body.acres)
+    return {"areas": store.plot_areas(user["id"])}
+
+
+def _price_trend(crop: str, user: dict) -> dict:
+    from src import farm_records
+    from src import market_prices as mp
+
+    today_ = datetime.now().date()
+    place = (user.get("location") or "").strip()
+    village = store.village_sales(place, crop, (today_ - timedelta(days=180)).isoformat()) if len(place) >= 2 else []
+    return farm_records.price_trend(crop, store.list_diary(user["id"]), village, mp.prices(crop, "Tamil Nadu"),
+                                    store.price_targets(user["id"]).get(crop), today_)
+
+
+@router.get("/api/v1/prices/trend")
+def price_trend(crop: str = Query(..., min_length=2, max_length=60), user: dict = Depends(auth.current_user)):
+    """Rs per kg over time for one crop: the farmer's own sales, the village weekly average (2+ farmers), mandi today."""
+    return _price_trend(crop.strip().title(), user)
+
+
+@router.get("/api/v1/prices/targets")
+def price_targets(user: dict = Depends(auth.current_user)):
+    return {"targets": store.price_targets(user["id"])}
+
+
+@router.put("/api/v1/prices/target")
+def set_price_target(body: PriceTargetIn, user: dict = Depends(auth.current_user)):
+    store.set_price_target(user["id"], body.crop.strip().title(), body.rs_per_kg)
+    return {"targets": store.price_targets(user["id"])}
+
+
+@router.get("/api/v1/briefing")
+def briefing(language: str = Query("ta", max_length=8), user: dict = Depends(auth.current_user)):
+    """Today's farm news as one short text (spray time, tasks, weather, village alerts, sell alerts) to read aloud
+    with POST /api/v1/voice/speak."""
+    from src import farm_records
+    from src.library_curated import TA
+
+    lang = languages.normalize(language)
+    data = today(user=user)
+    text = farm_records.briefing_text(
+        data, data["alerts"], lang,
+        disease_name=lambda label, la: (TA.get(label) or (None,))[0] if la == "ta" else None)
+    return {"language": lang, "text": text}
+
+
+COMMUNITY_IMAGES_DIR = config.OUTPUTS_DIR / "community_images"
+
+
+def _my_village(user: dict) -> str:
+    place = (user.get("location") or "").strip()
+    if len(place) < 2:
+        raise HTTPException(status_code=409, detail="Set your village or town in your profile to use the village board.")
+    return place
+
+
+@router.get("/api/v1/community")
+def community(user: dict = Depends(auth.current_user)):
+    """Posts and replies from farmers of the caller's village, newest first (hidden posts left out)."""
+    place = _my_village(user)
+    return {"village": place, "posts": store.list_posts(place)}
+
+
+@router.post("/api/v1/community", status_code=201)
+async def community_post(
+    text: str = Form(..., min_length=1, max_length=500),
+    reply_to: int | None = Form(None),
+    file: UploadFile | None = File(None),
+    user: dict = Depends(auth.current_user),
+):
+    """Post (or reply) on the village board, with an optional photo."""
+    place = _my_village(user)
+    if not text.strip():
+        raise HTTPException(status_code=422, detail="Write a message.")
+    if reply_to is not None:
+        parent = store.get_post(reply_to)
+        if (not parent or parent["hidden"] or parent["reply_to"] is not None
+                or parent["location"].casefold() != place.casefold()):
+            raise HTTPException(status_code=404, detail="That post is not on your village board.")
+    image_path = None
+    if file is not None and file.filename:
+        try:
+            image = inference_service.decode_image(await read_upload(file))
+        except inference_service.InferenceError as exc:
+            return _error(exc)
+        COMMUNITY_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+        image_path = str(COMMUNITY_IMAGES_DIR / f"{uuid.uuid4().hex}.jpg")
+        img = Image.fromarray(image)
+        img.thumbnail((1280, 1280))
+        await asyncio.to_thread(img.save, image_path, "JPEG", quality=85)
+    return {"post": store.add_post(user["id"], place, text.strip(), image_path, reply_to)}
+
+
+def _visible_post(post_id: int, user: dict) -> dict:
+    post = store.get_post(post_id)
+    if not post or (user["role"] != "admin" and (
+            post["hidden"] or post["location"].casefold() != (user.get("location") or "").strip().casefold())):
+        raise HTTPException(status_code=404, detail="Post not found.")
+    return post
+
+
+@router.get("/api/v1/community/{post_id}/photo")
+def community_photo(post_id: int, user: dict = Depends(auth.current_user)):
+    path = _visible_post(post_id, user).get("image_path")
+    root = str(COMMUNITY_IMAGES_DIR.resolve())
+    if not path or not os.path.isfile(path) or os.path.commonpath([os.path.abspath(path), root]) != root:
+        raise HTTPException(status_code=404, detail="This post has no photo.")
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@router.delete("/api/v1/community/{post_id}")
+def community_delete(post_id: int, user: dict = Depends(auth.current_user)):
+    """The author (or an admin) deletes a post; its replies go with it."""
+    post = _visible_post(post_id, user)
+    if post["user_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="You can only delete your own posts.")
+    for path in store.delete_post(post_id):
+        if os.path.isfile(path):
+            os.remove(path)
+    return {"deleted": post_id}
+
+
+class HideIn(BaseModel):
+    hidden: bool = True
+
+
+@router.get("/api/v1/admin/community")
+def admin_community(user: dict = Depends(auth.require_admin)):
+    """Every village board, hidden posts included, for moderation."""
+    return {"posts": store.list_posts(None, include_hidden=True, limit=300)}
+
+
+@router.post("/api/v1/admin/community/{post_id}/hide")
+def admin_hide_post(post_id: int, body: HideIn, user: dict = Depends(auth.require_admin)):
+    if not store.set_post_hidden(post_id, body.hidden):
+        raise HTTPException(status_code=404, detail="Post not found.")
+    return {"id": post_id, "hidden": body.hidden}

@@ -35,7 +35,9 @@ async def lifespan(_app):
     threading.Thread(target=model_registry.load_all, daemon=True).start()
     # Speech recognition loads after the vision models (it picks GPU or CPU by free VRAM)
     threading.Thread(target=_load_speech_later, daemon=True).start()
-    from src import config, device_status
+    from src import config, device_status, lan_beacon
+
+    lan_beacon.start()  # lets the phone app find this server on any Wi-Fi (AGROBOT_BEACON=1)
 
     if config.AUTO_OFF_IDLE_HOURS > 0 and device_status.is_raspberry_pi():
         threading.Thread(target=device_status.idle_watchdog, args=(config.AUTO_OFF_IDLE_HOURS,), daemon=True).start()

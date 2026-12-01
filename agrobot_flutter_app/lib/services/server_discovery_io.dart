@@ -5,6 +5,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import 'beacon.dart';
+
 /// The `service` field of the server's /health response.
 const agrobotServiceName = 'AGROBOTAI inference server';
 
@@ -13,11 +15,53 @@ const agrobotServiceName = 'AGROBOTAI inference server';
 /// 1. 127.0.0.1:[port] — reaches the laptop when the phone is plugged in and start.bat has run
 ///    `adb reverse tcp:PORT tcp:PORT` (the connection goes over USB, so Windows Firewall and the
 ///    Wi-Fi's Public/Private setting do not matter). Also finds a server on the same computer.
-/// 2. Every address of the device's own /24 Wi-Fi subnet(s) on [port].
-/// Each open port is confirmed with GET /health. Returns the base URL (http://ip:port), or null.
+/// 2. The saved server address (the laptop may still be on this Wi-Fi).
+/// 3. The server's LAN beacon: a UDP broadcast it sends every 2 s on any Wi-Fi it is connected to,
+///    so the laptop is found on networks of any size (college/office Wi-Fi bigger than 254 addresses).
+/// 4. Every address of the device's own /24 Wi-Fi subnet(s) on [port] (servers without the beacon).
+/// Each candidate is confirmed with GET /health. Returns the base URL (http://ip:port), or null.
 Future<String?> discoverAgrobotServer({int port = 8000, String? preferHost}) async {
-  final hosts = <String>['127.0.0.1'];
-  if (preferHost != null && isPrivateIPv4(preferHost)) hosts.add(preferHost);
+  final beacon = _listenForBeacon(const Duration(seconds: 5)); // listens while the quick checks run
+  final client = http.Client();
+  try {
+    for (final h in ['127.0.0.1', if (preferHost != null && isPrivateIPv4(preferHost)) preferHost]) {
+      if (await _portOpen(h, port) != null && await _isAgrobot(client, 'http://$h:$port')) return 'http://$h:$port';
+    }
+    final announced = await beacon;
+    if (announced != null && await _isAgrobot(client, announced)) return announced;
+  } finally {
+    client.close();
+  }
+  return _scanSubnets(port);
+}
+
+/// First AGROBOTAI beacon heard within [wait], as http://sender-ip:port, or null.
+Future<String?> _listenForBeacon(Duration wait) async {
+  final RawDatagramSocket socket;
+  try {
+    socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, beaconPort, reuseAddress: true);
+  } catch (_) {
+    return null; // port busy or no network: the other methods still run
+  }
+  final found = Completer<String?>();
+  final timer = Timer(wait, () {
+    if (!found.isCompleted) found.complete(null);
+  });
+  socket.listen((event) {
+    if (event != RawSocketEvent.read || found.isCompleted) return;
+    final d = socket.receive();
+    if (d == null) return;
+    final port = parseBeacon(d.data);
+    if (port != null && isPrivateIPv4(d.address.address)) found.complete('http://${d.address.address}:$port');
+  });
+  final url = await found.future;
+  timer.cancel();
+  socket.close();
+  return url;
+}
+
+Future<String?> _scanSubnets(int port) async {
+  final hosts = <String>[];
   for (final own in await _ownAddresses()) {
     final prefix = own.substring(0, own.lastIndexOf('.'));
     for (var i = 1; i < 255; i++) {

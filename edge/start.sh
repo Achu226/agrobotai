@@ -24,6 +24,7 @@ for f in models/onnx/disease_model.onnx models/onnx/pest_model.onnx; do
   [ -f "$f" ] || echo "[WARN] $f is missing - that analysis will report 'model unavailable' until it is copied from the laptop"
 done
 
+export AGROBOT_BEACON="${AGROBOT_BEACON:-1}"  # phone app finds the Pi on any Wi-Fi
 CMD=(venv/bin/python -m uvicorn server:app --host "$HOST" --port "$PORT" --timeout-keep-alive 15 --limit-concurrency 16)
 if [ "${1:-}" = "--foreground" ]; then
   exec "${CMD[@]}"

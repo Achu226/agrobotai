@@ -45,6 +45,7 @@ def main():
     print(f" URL: http://localhost:{port}")
     print(f" API Docs: http://localhost:{port}/docs")
     if host == "0.0.0.0":
+        os.environ.setdefault("AGROBOT_BEACON", "1")  # announce on the Wi-Fi for the phone app
         phone_url = f"http://{_lan_ip()}:{port}"
         print()
         lines = [f"PHONE SERVER URL:  {phone_url}",

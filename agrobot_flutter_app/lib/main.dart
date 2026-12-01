@@ -75,12 +75,16 @@ class AuthGate extends StatefulWidget {
   State<AuthGate> createState() => _AuthGateState();
 }
 
-class _AuthGateState extends State<AuthGate> {
+class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   final _alerts = AlertsState();
+  Timer? _reconnect;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Phone moved to another Wi-Fi or the laptop got a new address: check every 30 s and search again if needed
+    _reconnect = Timer.periodic(const Duration(seconds: 30), (_) => context.read<SessionState>().connect());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final s = context.read<SessionState>();
       await s.connect(); // finds the laptop (USB or Wi-Fi) if the saved address does not answer
@@ -90,7 +94,14 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) context.read<SessionState>().connect();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _reconnect?.cancel();
     _alerts.dispose();
     super.dispose();
   }
