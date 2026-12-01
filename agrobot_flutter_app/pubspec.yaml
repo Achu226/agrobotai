@@ -1,7 +1,7 @@
 name: agrobot_flutter_app
 description: "A new Flutter project with Farmer and Admin roles, camera/OpenCV image capture for crop disease detection, and smart farming features."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
