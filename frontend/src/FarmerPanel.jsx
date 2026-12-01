@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, CalendarDays, FlaskConical, ShoppingBasket, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, FlaskConical, ShoppingBasket, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, TrendingUp, Volume2, Wallet, Wheat, MessagesSquare } from 'lucide-react';
 
 // Farmer's own page on the website (open http://localhost:8000/#farm): the same tools as the phone app's
 // Weather tab and farm diary. Signs in with the farmer's app account; everything comes from /api/v1.
@@ -500,18 +500,20 @@ function ProduceCheck({ api }) {
   );
 }
 
-function ProfitBook({ api, download }) {
+function ProfitBook({ api, download, onChanged }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
-  const [form, setForm] = useState({ plot: '', kind: 'sale', product: '', cost: '', done_on: today() });
+  const [form, setForm] = useState({ plot: '', kind: 'sale', product: '', quantity: '', cost: '', done_on: today() });
   const load = useCallback(() => api('/api/v1/diary').then((b) => setEntries(b.entries), (e) => setError(e.message)), [api]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { onChanged?.(); }, [entries]); // eslint-disable-line react-hooks/exhaustive-deps -- refresh the yield table after any diary change
+  const cropKind = form.kind === 'harvest' || form.kind === 'sale';
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const add = async (e) => {
     e.preventDefault();
     try {
       await api('/api/v1/diary', { method: 'POST', body: JSON.stringify({ ...form, cost: form.cost === '' ? null : Number(form.cost) }) });
-      setForm({ ...form, product: '', cost: '' });
+      setForm({ ...form, product: '', quantity: '', cost: '' });
       setError(null);
       load();
     } catch (err) {
@@ -539,7 +541,8 @@ function ProfitBook({ api, download }) {
       <form onSubmit={add} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, alignItems: 'end', marginBottom: 14 }}>
         <label>Plot<input required maxLength={60} value={form.plot} onChange={set('plot')} style={input} /></label>
         <label>What<select value={form.kind} onChange={set('kind')} style={input}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label>Item / note<input maxLength={80} value={form.product} onChange={set('product')} style={input} /></label>
+        <label>{cropKind ? 'Crop name (e.g. Tomato)' : 'Item / note'}<input maxLength={80} value={form.product} onChange={set('product')} style={input} /></label>
+        {cropKind && <label>{form.kind === 'harvest' ? 'Quantity harvested' : 'Quantity sold'} (e.g. 8 quintal, 350 kg)<input maxLength={40} value={form.quantity} onChange={set('quantity')} style={input} /></label>}
         <label>{form.kind === 'sale' ? 'Amount received (₹)' : 'Cost (₹)'}<input type="number" min="0" step="any" value={form.cost} onChange={set('cost')} style={input} /></label>
         <label>Date<input type="date" required value={form.done_on} onChange={set('done_on')} style={input} /></label>
         <button className="btn-primary" type="submit">Add</button>
@@ -572,6 +575,257 @@ function ProfitBook({ api, download }) {
       <BillUpload api={api} onSaved={load} />
       <LabourBook api={api} entries={entries} />
       <p style={muted}>Profit = money from sales − all costs written in the diary. The phone app's farm diary shows the same entries.</p>
+    </div>
+  );
+}
+
+const bar = (value, max, color) => <div style={{ background: color, height: 10, borderRadius: 5, width: `${max > 0 ? Math.max(2, (value / max) * 100) : 0}%` }} />;
+const th = { textAlign: 'left', padding: 6, borderBottom: '2px solid #e2e8f0' };
+const td = { padding: 6 };
+
+// Harvest per plot and season from the diary's Harvest / Sale entries, with kg per acre bars; plot size is editable
+function HarvestYield({ api, refresh }) {
+  const [data, setData] = useState(null);
+  const [acres, setAcres] = useState({});
+  const [msg, setMsg] = useState(null);
+  useEffect(() => { api('/api/v1/yield').then(setData, (e) => setData({ error: e.message })); }, [api, refresh]);
+  const saveArea = async (plot) => {
+    const v = (acres[plot] ?? '').trim();
+    try {
+      await api('/api/v1/plots/area', { method: 'PUT', body: JSON.stringify({ plot, acres: v === '' ? null : Number(v) }) });
+      setAcres(({ [plot]: _, ...rest }) => rest);
+      setMsg(null);
+      setData(await api('/api/v1/yield'));
+    } catch (e) { setMsg(e.message); }
+  };
+  const rows = data?.rows || [];
+  const plots = [...new Set(rows.map((r) => r.plot))];
+  const maxKpa = Math.max(0, ...rows.map((r) => r.kg_per_acre || 0));
+  const money = (v) => (v < 0 ? '−' : '') + rs(Math.abs(v));
+  return (
+    <div className="card-section" style={{ overflowX: 'auto' }}>
+      <div className="section-title"><Wheat size={18} /> Harvest & yield</div>
+      {data?.error && <p style={{ color: '#b91c1c' }}>{data.error}</p>}
+      {!data && <p style={muted}>Loading…</p>}
+      {data && !data.error && rows.length === 0 && <p style={muted}>No harvest yet. In the diary below choose "Harvest", the crop name and a quantity such as 8 quintal or 350 kg.</p>}
+      {rows.length > 0 && (
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead><tr>{['Plot', 'Season', 'Crop', 'Harvest (kg)', 'Acres', 'kg per acre', 'Spent', 'Earned', 'Profit', 'Profit per kg'].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr key={i}>
+              <td style={td}>{r.plot}</td><td style={td}>{r.season}</td><td style={td}>{r.crop || '—'}</td>
+              <td style={td}>{Math.round(r.harvest_kg).toLocaleString('en-IN')}{r.unclear_entries > 0 && <span style={muted} title="Entries like 'bags' cannot be converted to kg"> +{r.unclear_entries} unclear</span>}</td>
+              <td style={td}>{r.acres ?? '—'}</td>
+              <td style={{ ...td, minWidth: 110 }}>{r.kg_per_acre != null ? <><b>{Math.round(r.kg_per_acre).toLocaleString('en-IN')}</b>{bar(r.kg_per_acre, maxKpa, '#16a34a')}</> : '—'}</td>
+              <td style={td}>{rs(r.spent)}</td><td style={td}>{rs(r.earned)}</td>
+              <td style={{ ...td, fontWeight: 700, color: r.profit < 0 ? '#b91c1c' : '#15803d' }}>{money(r.profit)}</td>
+              <td style={td}>{r.profit_per_kg != null ? `${r.profit_per_kg < 0 ? '−' : ''}₹${Math.abs(r.profit_per_kg).toFixed(1)}` : '—'}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+      {plots.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <b>Plot size (acres)</b>
+          {plots.map((p) => (
+            <form key={p} onSubmit={(e) => { e.preventDefault(); saveArea(p); }} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
+              <span style={{ minWidth: 100 }}>{p}</span>
+              <input type="number" min="0.01" step="any" aria-label={`Acres of ${p}`} placeholder="acres" value={acres[p] ?? data.areas?.[p] ?? ''} onChange={(e) => setAcres({ ...acres, [p]: e.target.value })} style={{ ...input, marginTop: 0, width: 110 }} />
+              <button className="btn-secondary" type="submit">Save</button>
+            </form>
+          ))}
+          <p style={muted}>Needed for kg per acre. Leave empty and save to remove the size.</p>
+        </div>
+      )}
+      {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
+    </div>
+  );
+}
+
+// Own sale prices, village averages, mandi price, and a "tell me when it is above Rs X" target for one crop
+function CropPrices({ api }) {
+  const [crop, setCrop] = useState('Tomato');
+  const [q, setQ] = useState('Tomato');
+  const [t, setT] = useState(null);
+  const [target, setTarget] = useState('');
+  const [alerts, setAlerts] = useState([]);
+  const [msg, setMsg] = useState(null);
+  const load = useCallback(async (c) => {
+    setT(null);
+    try {
+      const [trend, al] = await Promise.all([api(`/api/v1/prices/trend?crop=${encodeURIComponent(c)}`), api('/api/v1/alerts').catch(() => ({ alerts: [] }))]);
+      setT(trend); setTarget(trend.target_rs_per_kg ?? ''); setAlerts(al.alerts.filter((a) => a.code === 'price_target'));
+    } catch (e) { setT({ error: e.message }); }
+  }, [api]);
+  useEffect(() => { load(crop); }, [load, crop]);
+  const saveTarget = async (e) => {
+    e.preventDefault();
+    try {
+      await api('/api/v1/prices/target', { method: 'PUT', body: JSON.stringify({ crop, rs_per_kg: String(target).trim() === '' ? null : Number(target) }) });
+      setMsg(String(target).trim() === '' ? 'Target removed.' : 'Target saved.');
+      load(crop);
+    } catch (err) { setMsg(err.message); }
+  };
+  const n = (v) => Number(v.toFixed(2));
+  const maxV = Math.max(0, ...(t?.village || []).map((v) => v.rs_per_kg));
+  return (
+    <div className="card-section" style={{ overflowX: 'auto' }}>
+      <div className="section-title"><TrendingUp size={18} /> Crop prices & sell alert</div>
+      <form onSubmit={(e) => { e.preventDefault(); if (q.trim()) setCrop(q.trim()); }} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Crop, e.g. Tomato" maxLength={60} style={{ ...input, marginTop: 0 }} />
+        <button className="btn-primary" type="submit">Show</button>
+      </form>
+      {alerts.map((a) => (
+        <p key={a.device} style={{ background: '#dcfce7', color: '#166534', padding: 8, borderRadius: 8, fontWeight: 700 }}>
+          {a.crop} price is Rs {n(a.value)}/kg - above your target Rs {n(a.threshold)}. Good time to sell.
+        </p>
+      ))}
+      {!t && <p style={muted}>Loading…</p>}
+      {t?.error && <p style={{ color: '#b91c1c' }}>{t.error}</p>}
+      {t && !t.error && (
+        <>
+          <p style={{ fontSize: 18, margin: '0 0 6px' }}>
+            {t.latest
+              ? <><b>{t.crop}: Rs {n(t.latest.rs_per_kg)}/kg</b> <span style={muted}>· {t.latest.source === 'mandi' ? 'mandi (Agmarknet)' : 'village farmers\' sales'} · {t.latest.date}</span></>
+              : <span style={muted}>No price known for {t.crop} yet. Record your sales in the diary (crop name, quantity, amount received).</span>}
+          </p>
+          {t.mandi?.code === 'not_configured' && <p style={muted}>Mandi prices are not set up on this server, so only sales entered by farmers are shown.</p>}
+          {t.mine.length > 0 && (
+            <>
+              <b>My sale prices</b>
+              <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 8 }}>
+                <tbody>{t.mine.map((m, i) => <tr key={i}><td style={td}>{m.date}</td><td style={td}>Rs {n(m.rs_per_kg)}/kg</td></tr>)}</tbody>
+              </table>
+            </>
+          )}
+          {t.village.length > 0 && (
+            <>
+              <b>Village weekly average</b>
+              <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 8 }}>
+                <tbody>{t.village.map((v) => (
+                  <tr key={v.week}><td style={td}>Week of {v.week}</td><td style={{ ...td, width: '50%' }}>{bar(v.rs_per_kg, maxV, '#0ea5e9')}</td><td style={td}>Rs {n(v.rs_per_kg)}/kg <span style={muted}>({v.farmers} farmers)</span></td></tr>
+                ))}</tbody>
+              </table>
+            </>
+          )}
+          <form onSubmit={saveTarget} style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+            <label>Tell me when {t.crop} is above (Rs per kg)
+              <input type="number" min="0" step="any" value={target} onChange={(e) => setTarget(e.target.value)} style={{ ...input, width: 140 }} /></label>
+            <button className="btn-secondary" type="submit">Save target</button>
+          </form>
+          <p style={muted}>{msg || 'Leave empty and save to remove the target.'}{t.sell_now ? ' It is above your target now.' : ''}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Today's farm news as text, then read aloud by the server's speech endpoint (same one the phone app uses)
+function DailyBriefing({ api, raw }) {
+  const [text, setText] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const language = 'ta'; // the page has no language setting yet; Tamil is the default
+  const listen = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const b = await api(`/api/v1/briefing?language=${language}`);
+      setText(b.text);
+      const res = await raw('/api/v1/voice/speak', { method: 'POST', body: JSON.stringify({ text: b.text, language }) });
+      if (!res.ok) throw new Error(`Could not make the voice (${res.status}). The text is shown above.`);
+      const url = URL.createObjectURL(await res.blob());
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card-section">
+      <div className="section-title"><Volume2 size={18} /> Daily farm news</div>
+      <button className="btn-primary" disabled={busy} onClick={listen}>{busy ? 'Please wait…' : "Listen to today's farm news / இன்றைய பண்ணைச் செய்திகளைக் கேளுங்கள்"}</button>
+      {text && <p style={{ whiteSpace: 'pre-wrap' }}>{text}</p>}
+      {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
+    </div>
+  );
+}
+
+// Photo of a board post: needs the Bearer header, so fetch as a blob
+function PostPhoto({ raw, id }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let made = null; let live = true;
+    raw(`/api/v1/community/${id}/photo`).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && live) { made = URL.createObjectURL(b); setUrl(made); } }, () => {});
+    return () => { live = false; if (made) URL.revokeObjectURL(made); };
+  }, [raw, id]);
+  return url ? <img src={url} alt="Photo from the post" style={{ maxWidth: '100%', maxHeight: 240, borderRadius: 8, marginTop: 6 }} /> : null;
+}
+
+// Neighbour chat: posts of farmers in the same village (set in the profile), replies indented under their post
+function VillageBoard({ api, raw, userId }) {
+  const [board, setBoard] = useState(null);
+  const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
+  const [replyTo, setReplyTo] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const load = useCallback(() => api('/api/v1/community').then(setBoard, (e) => setBoard({ error: e.message })), [api]);
+  useEffect(() => { load(); }, [load]);
+  const send = async (e) => {
+    e.preventDefault();
+    try {
+      const body = new FormData();
+      body.append('text', text.trim());
+      if (replyTo) body.append('reply_to', String(replyTo));
+      if (file) body.append('file', file);
+      await api('/api/v1/community', { method: 'POST', body });
+      setText(''); setFile(null); setReplyTo(null); setMsg(null);
+      e.target.reset();
+      load();
+    } catch (err) { setMsg(err.message); }
+  };
+  const remove = async (id) => {
+    if (!window.confirm('Delete this post (and its replies)?')) return;
+    try { await api(`/api/v1/community/${id}`, { method: 'DELETE' }); } catch (err) { setMsg(err.message); }
+    load();
+  };
+  const posts = board?.posts || [];
+  const tops = posts.filter((p) => !p.reply_to);
+  const item = (p, reply) => (
+    <div key={p.id} style={{ marginLeft: reply ? 28 : 0, padding: '8px 10px', borderLeft: reply ? '3px solid #e2e8f0' : undefined, borderBottom: reply ? undefined : '1px solid #e2e8f0' }}>
+      <b>{p.author}</b> <span style={muted}>· {(p.created_at || '').slice(0, 16).replace('T', ' ')}</span>
+      <div style={{ whiteSpace: 'pre-wrap' }}>{p.text}</div>
+      {p.has_photo && <PostPhoto raw={raw} id={p.id} />}
+      <div style={{ marginTop: 4, display: 'flex', gap: 6 }}>
+        {!reply && <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} onClick={() => setReplyTo(p.id)}>Reply</button>}
+        {userId != null && p.user_id === userId && <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} aria-label="Delete post" onClick={() => remove(p.id)}><Trash2 size={12} /></button>}
+      </div>
+    </div>
+  );
+  return (
+    <div className="card-section">
+      <div className="section-title"><MessagesSquare size={18} /> Village board{board?.village ? ` · ${board.village}` : ''}</div>
+      {board?.error && <p style={{ color: '#b45309' }}>{board.error}</p>}
+      {!board && <p style={muted}>Loading…</p>}
+      {board && !board.error && (
+        <>
+          <form onSubmit={send} style={{ marginBottom: 12 }}>
+            {replyTo && <p style={muted}>Replying to a post. <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} onClick={() => setReplyTo(null)}>Cancel</button></p>}
+            <textarea required maxLength={500} rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write to farmers in your village" aria-label="Post text" style={input} />
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
+              <input type="file" accept="image/jpeg,image/png" aria-label="Photo (optional)" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+              <button className="btn-primary" type="submit" disabled={!text.trim()}>{replyTo ? 'Send reply' : 'Post'}</button>
+            </div>
+          </form>
+          {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
+          {tops.length === 0 && <p style={muted}>No posts yet in your village.</p>}
+          {tops.map((p) => (
+            <div key={p.id}>
+              {item(p, false)}
+              {posts.filter((r) => r.reply_to === p.id).reverse().map((r) => item(r, true))}
+            </div>
+          ))}
+        </>
+      )}
+      {board?.error && msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
     </div>
   );
 }
@@ -611,6 +865,13 @@ export default function FarmerPanel({ apiBase }) {
       window.alert(e.message);
     }
   }, [apiBase, token]);
+
+  // Same login header, but returns the raw Response (images and audio are not JSON)
+  const raw = useCallback((path, options = {}) => fetch(`${apiBase}${path}`, {
+    ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), Authorization: `Bearer ${token}` },
+  }), [apiBase, token]);
+
+  const [diaryTick, setDiaryTick] = useState(0);
 
   useEffect(() => {
     if (token) api('/api/v1/auth/me').then((b) => setUser(b.user || b), () => setUser(null));
@@ -664,14 +925,18 @@ export default function FarmerPanel({ apiBase }) {
           <PlotFromQr api={api} download={download} />
           <NearbyAlerts api={api} />
           <SprayAndWeather api={api} location={user?.location || ''} />
+          <DailyBriefing api={api} raw={raw} />
           <MarketPrices api={api} />
+          <CropPrices api={api} />
           <FertilizerCalculator api={api} />
           <CropCalendar api={api} />
           <FarmGuides api={api} />
           <PesticideCheck api={api} />
           <ProduceCheck api={api} />
           <MyScans api={api} download={download} />
-          <ProfitBook api={api} download={download} />
+          <ProfitBook api={api} download={download} onChanged={() => setDiaryTick((t) => t + 1)} />
+          <HarvestYield api={api} refresh={diaryTick} />
+          <VillageBoard api={api} raw={raw} userId={user?.id} />
         </>
       )}
     </div>

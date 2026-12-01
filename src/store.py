@@ -167,7 +167,38 @@ def _migration_6(conn: sqlite3.Connection):
     conn.execute("ALTER TABLE scans ADD COLUMN correct_label TEXT")
 
 
-MIGRATIONS = [_migration_1, _migration_2, _migration_3, _migration_4, _migration_5, _migration_6]
+def _migration_7(conn: sqlite3.Connection):
+    # Plot size (yield per acre), sell-alert target prices, and the village farmer board
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS plot_areas (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            plot TEXT NOT NULL COLLATE NOCASE,
+            acres REAL NOT NULL,
+            PRIMARY KEY (user_id, plot)
+        );
+        CREATE TABLE IF NOT EXISTS price_targets (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            crop TEXT NOT NULL COLLATE NOCASE,
+            rs_per_kg REAL NOT NULL,
+            PRIMARY KEY (user_id, crop)
+        );
+        CREATE TABLE IF NOT EXISTS community_posts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            location TEXT NOT NULL COLLATE NOCASE,
+            text TEXT NOT NULL,
+            image_path TEXT,
+            reply_to INTEGER REFERENCES community_posts(id) ON DELETE CASCADE,
+            hidden INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_posts_place ON community_posts(location, created_at);
+        """
+    )
+
+
+MIGRATIONS = [_migration_1, _migration_2, _migration_3, _migration_4, _migration_5, _migration_6, _migration_7]
 
 
 def migrate():
@@ -594,3 +625,110 @@ def latest_sensor_readings() -> list[dict]:
              "readings": json.loads(r["readings_json"])}
             for r in rows
         ]
+
+
+# ---------------------------------------------------------------- plot sizes, price targets
+
+def set_plot_area(user_id: int, plot: str, acres: float | None) -> None:
+    migrate()
+    with connect() as conn:
+        if acres is None:
+            conn.execute("DELETE FROM plot_areas WHERE user_id = ? AND plot = ?", (user_id, plot))
+        else:
+            conn.execute("INSERT INTO plot_areas (user_id, plot, acres) VALUES (?, ?, ?) "
+                         "ON CONFLICT (user_id, plot) DO UPDATE SET acres = excluded.acres", (user_id, plot, acres))
+
+
+def plot_areas(user_id: int) -> dict[str, float]:
+    migrate()
+    with connect() as conn:
+        return {r["plot"]: r["acres"] for r in conn.execute("SELECT plot, acres FROM plot_areas WHERE user_id = ?", (user_id,))}
+
+
+def set_price_target(user_id: int, crop: str, rs_per_kg: float | None) -> None:
+    migrate()
+    with connect() as conn:
+        if rs_per_kg is None:
+            conn.execute("DELETE FROM price_targets WHERE user_id = ? AND crop = ?", (user_id, crop))
+        else:
+            conn.execute("INSERT INTO price_targets (user_id, crop, rs_per_kg) VALUES (?, ?, ?) "
+                         "ON CONFLICT (user_id, crop) DO UPDATE SET rs_per_kg = excluded.rs_per_kg", (user_id, crop, rs_per_kg))
+
+
+def price_targets(user_id: int) -> dict[str, float]:
+    migrate()
+    with connect() as conn:
+        return {r["crop"]: r["rs_per_kg"] for r in conn.execute("SELECT crop, rs_per_kg FROM price_targets WHERE user_id = ?", (user_id,))}
+
+
+def village_sales(location: str, crop: str, since: str) -> list[dict]:
+    """Sale diary entries for one crop by all active farmers of a village (for the village price; never shown per farmer)."""
+    migrate()
+    with connect() as conn:
+        rows = conn.execute(
+            """SELECT d.user_id, d.done_on, d.quantity, d.cost FROM diary_entries d JOIN users u ON u.id = d.user_id
+               WHERE d.kind = 'sale' AND d.product = ? COLLATE NOCASE AND u.location = ? COLLATE NOCASE
+                 AND u.is_active = 1 AND d.done_on >= ? ORDER BY d.done_on""",
+            (crop, location, since),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+# ---------------------------------------------------------------- village farmer board
+
+POST_COLUMNS = """p.id, p.user_id, COALESCE(NULLIF(u.full_name, ''), u.username) AS author, p.location, p.text,
+    p.image_path IS NOT NULL AS has_photo, p.reply_to, p.hidden, p.created_at"""
+
+
+def _post_dict(row) -> dict:
+    d = dict(row)
+    d["has_photo"], d["hidden"] = bool(d["has_photo"]), bool(d["hidden"])
+    return d
+
+
+def add_post(user_id: int, location: str, text: str, image_path: str | None = None, reply_to: int | None = None) -> dict:
+    migrate()
+    with connect() as conn:
+        new_id = conn.execute(
+            "INSERT INTO community_posts (user_id, location, text, image_path, reply_to, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (user_id, location, text, image_path, reply_to, now_iso()),
+        ).lastrowid
+        return _post_dict(conn.execute(f"SELECT {POST_COLUMNS} FROM community_posts p JOIN users u ON u.id = p.user_id "
+                                       "WHERE p.id = ?", (new_id,)).fetchone())
+
+
+def list_posts(location: str | None, include_hidden: bool = False, limit: int = 100) -> list[dict]:
+    """Newest first. location None = every village (admin)."""
+    migrate()
+    where, args = ["1 = 1"], []
+    if location is not None:
+        where.append("p.location = ? COLLATE NOCASE")
+        args.append(location)
+    if not include_hidden:
+        where.append("p.hidden = 0")
+    with connect() as conn:
+        rows = conn.execute(f"SELECT {POST_COLUMNS} FROM community_posts p JOIN users u ON u.id = p.user_id "
+                            f"WHERE {' AND '.join(where)} ORDER BY p.id DESC LIMIT ?", (*args, limit)).fetchall()
+    return [_post_dict(r) for r in rows]
+
+
+def get_post(post_id: int) -> dict | None:
+    migrate()
+    with connect() as conn:
+        row = conn.execute(f"SELECT {POST_COLUMNS}, p.image_path FROM community_posts p JOIN users u ON u.id = p.user_id "
+                           "WHERE p.id = ?", (post_id,)).fetchone()
+    return _post_dict(row) if row else None
+
+
+def set_post_hidden(post_id: int, hidden: bool) -> bool:
+    with connect() as conn:
+        return conn.execute("UPDATE community_posts SET hidden = ? WHERE id = ?", (int(hidden), post_id)).rowcount > 0
+
+
+def delete_post(post_id: int) -> list[str]:
+    """Deletes a post and its replies; returns their photo paths for the caller to remove."""
+    with connect() as conn:
+        paths = [r["image_path"] for r in conn.execute(
+            "SELECT image_path FROM community_posts WHERE (id = ? OR reply_to = ?) AND image_path IS NOT NULL", (post_id, post_id))]
+        conn.execute("DELETE FROM community_posts WHERE id = ?", (post_id,))
+    return paths

@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import '../widgets/connection_indicator.dart';
 import '../widgets/language_menu.dart';
 import 'chat_screen.dart';
+import 'community_screen.dart';
 import 'history_screen.dart';
 import 'scan_screen.dart';
 import 'sensors_screen.dart';
@@ -42,6 +43,11 @@ AppBar _appBar(BuildContext context, String subtitle) {
             messenger.showSnackBar(SnackBar(content: Text(text)));
           },
         ),
+      if (!(s.user?.isAdmin ?? false))
+        IconButton(
+            tooltip: context.tr('Village farmers'),
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CommunityScreen()))),
       IconButton(
         tooltip: context.tr(s.largeText ? 'Normal text' : 'Large text'),
         icon: Icon(s.largeText ? Icons.text_decrease : Icons.text_increase),
@@ -124,6 +130,7 @@ class _AdminHomeState extends State<AdminHome> {
       const ScanList(key: ValueKey('all'), includeFailed: true, emptyMessage: 'No scans have been submitted yet.'),
       const _UsersAndStats(),
       const SensorsScreen(),
+      const CommunityModeration(),
     ];
     return Scaffold(
       appBar: _appBar(context, 'Administrator'),
@@ -136,6 +143,7 @@ class _AdminHomeState extends State<AdminHome> {
           NavigationDestination(icon: const Icon(Icons.list_alt), label: context.tr('All scans')),
           const NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'),
           NavigationDestination(icon: const Icon(Icons.sensors), label: context.tr('IoT')),
+          NavigationDestination(icon: const Icon(Icons.forum_outlined), label: context.tr('Village board')),
         ],
       ),
     );

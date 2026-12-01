@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Bug, Cpu, LogOut, MessageCircleQuestionMark, RefreshCw, ShieldCheck, Users, Wifi, WifiOff } from 'lucide-react';
+import { BarChart3, Bug, Cpu, LogOut, MessageCircleQuestionMark, MessagesSquare, RefreshCw, ShieldCheck, Users, Wifi, WifiOff } from 'lucide-react';
 
 // Administrator view of the laptop website (open http://localhost:8000/#admin).
 // Signs in with an admin account (created with manage_users.py) and shows who is logged in.
@@ -251,6 +251,41 @@ function AccuracySection({ acc, th, td }) {
   );
 }
 
+// All village-board posts (every village, hidden ones too); hide keeps the post but removes it from farmers' view
+function CommunityModeration({ api, th, td }) {
+  const [posts, setPosts] = useState(null);
+  const [err, setErr] = useState(null);
+  const load = useCallback(() => api('/api/v1/admin/community').then((b) => setPosts(b.posts), (e) => setErr(e.message)), [api]);
+  useEffect(() => { load(); }, [load]);
+  const toggle = async (p) => {
+    try { await api(`/api/v1/admin/community/${p.id}/hide`, { method: 'POST', body: JSON.stringify({ hidden: !p.hidden }) }); setErr(null); } catch (e) { setErr(e.message); }
+    load();
+  };
+  return (
+    <div className="card-section" style={{ overflowX: 'auto' }}>
+      <div className="section-title"><MessagesSquare size={18} /> Village board moderation</div>
+      {err && <p style={{ color: '#b91c1c' }}>{err}</p>}
+      {!posts && !err && <p style={{ color: '#64748b' }}>Loading…</p>}
+      {posts?.length === 0 && <p style={{ color: '#64748b' }}>No posts yet.</p>}
+      {posts?.length > 0 && (
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead><tr>{['When', 'Village', 'Author', 'Post', 'Status', ''].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+          <tbody>{posts.map((p) => (
+            <tr key={p.id} style={p.hidden ? { opacity: 0.6 } : undefined}>
+              <td style={td}>{fmt(p.created_at)}</td>
+              <td style={td}>{p.location || '—'}</td>
+              <td style={td}>{p.author}</td>
+              <td style={{ ...td, paddingLeft: p.reply_to ? 24 : undefined, whiteSpace: 'pre-wrap' }}>{p.reply_to ? `↳ ${p.text}` : p.text}{p.has_photo ? ' 📷' : ''}</td>
+              <td style={td}>{p.hidden ? 'Hidden' : 'Visible'}</td>
+              <td style={td}><button type="button" className="btn-secondary" onClick={() => toggle(p)}>{p.hidden ? 'Unhide' : 'Hide'}</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 // One-click update of the Raspberry Pi with this laptop's code (runs scripts/deploy_to_pi.ps1 -UpdateOnly)
 function PiUpdate({ api }) {
   const [st, setSt] = useState(null);
@@ -449,6 +484,8 @@ export default function AdminPanel({ apiBase }) {
       {data?.pi?.configured && <PiSection pi={data.pi} th={th} td={td} />}
 
       <PiUpdate api={api} />
+
+      <CommunityModeration api={api} th={th} td={td} />
 
       <div className="card-section" style={{ overflowX: 'auto' }}>
         <div className="section-title"><Wifi size={18} /> Who is logged in ({online.length} online)</div>

@@ -173,40 +173,56 @@ class AgrobotApi {
   static const advisorTimeout = Duration(seconds: 240);
 
   /// Spray safety, government schemes and rotation crops in [language] (public).
-  Future<Map<String, dynamic>> guides(String language) => _getJson('/api/v1/guides', query: {'language': language});
+  Future<Map<String, dynamic>> guides(String language) =>
+      _getJson('/api/v1/guides', query: {'language': language});
 
   /// Next-crop advice after [lastCrop].
-  Future<Map<String, dynamic>> rotation(String lastCrop) => _getJson('/api/v1/rotation', query: {'last_crop': lastCrop});
+  Future<Map<String, dynamic>> rotation(String lastCrop) =>
+      _getJson('/api/v1/rotation', query: {'last_crop': lastCrop});
 
   /// Farmer's PMFBY premium share for [season] (kharif / rabi / commercial).
-  Future<Map<String, dynamic>> insurancePremium(String season, double sumInsuredPerAcre, double acres) => _getJson(
-      '/api/v1/insurance-premium',
-      query: {'season': season, 'sum_insured_per_acre': '$sumInsuredPerAcre', 'acres': '$acres'});
+  Future<Map<String, dynamic>> insurancePremium(
+          String season, double sumInsuredPerAcre, double acres) =>
+      _getJson('/api/v1/insurance-premium', query: {
+        'season': season,
+        'sum_insured_per_acre': '$sumInsuredPerAcre',
+        'acres': '$acres'
+      });
 
   /// Days and wages per worker from the diary's labour entries.
   Future<List<Map<String, dynamic>>> labour() async =>
-      ((await _getJson('/api/v1/labour'))['workers'] as List? ?? const []).cast<Map<String, dynamic>>();
+      ((await _getJson('/api/v1/labour'))['workers'] as List? ?? const [])
+          .cast<Map<String, dynamic>>();
 
   /// Shop bill photo -> draft diary items (is_bill false when the photo is not a bill).
-  Future<Map<String, dynamic>> readBill(Uint8List jpeg) => _postPhoto('/api/v1/read/bill', jpeg);
+  Future<Map<String, dynamic>> readBill(Uint8List jpeg) =>
+      _postPhoto('/api/v1/read/bill', jpeg);
 
   /// Pesticide label photo -> ingredients, waiting period, banned check, and fit with scan [scanId].
   Future<Map<String, dynamic>> readPesticide(Uint8List jpeg, {int? scanId}) =>
-      _postPhoto('/api/v1/read/pesticide', jpeg, fields: {if (scanId != null) 'scan_id': '$scanId'});
+      _postPhoto('/api/v1/read/pesticide', jpeg,
+          fields: {if (scanId != null) 'scan_id': '$scanId'});
 
   /// Fruit / vegetable photo -> fresh, rotten or not produce (label null = not sure).
-  Future<Map<String, dynamic>> produceQuality(Uint8List jpeg, String language) =>
-      _postPhoto('/api/v1/produce-quality', jpeg, fields: {'language': language});
+  Future<Map<String, dynamic>> produceQuality(
+          Uint8List jpeg, String language) =>
+      _postPhoto('/api/v1/produce-quality', jpeg,
+          fields: {'language': language});
 
   /// A sentence about farm work -> one draft diary entry (not saved).
-  Future<Map<String, dynamic>> diaryFromText(String text) => _postJson('/api/v1/diary/from-text', {'text': text});
+  Future<Map<String, dynamic>> diaryFromText(String text) =>
+      _postJson('/api/v1/diary/from-text', {'text': text});
 
-  Future<Map<String, dynamic>> _postPhoto(String path, Uint8List jpeg, {Map<String, String> fields = const {}}) async {
+  Future<Map<String, dynamic>> _postPhoto(String path, Uint8List jpeg,
+      {Map<String, String> fields = const {}}) async {
     final req = http.MultipartRequest('POST', _uri(path))
       ..headers.addAll(_authHeaders)
       ..fields.addAll(fields)
-      ..files.add(http.MultipartFile.fromBytes('file', jpeg, filename: 'photo.jpg'));
-    return _decode(await _send(() async => http.Response.fromStream(await _client.send(req)), const Duration(seconds: 240)));
+      ..files.add(
+          http.MultipartFile.fromBytes('file', jpeg, filename: 'photo.jpg'));
+    return _decode(await _send(
+        () async => http.Response.fromStream(await _client.send(req)),
+        const Duration(seconds: 240)));
   }
 
   /// The disease model for scanning with no connection (classes, names, calibration; `available` false if none).
@@ -592,6 +608,75 @@ class AgrobotApi {
   Future<void> deleteDiaryEntry(int id) async => _decode(await _send(
       () => _client.delete(_uri('/api/v1/diary/$id'), headers: _authHeaders),
       _shortTimeout));
+
+  // ------------------------------------------------------------ yield, prices, briefing, village board
+
+  Future<Map<String, dynamic>> _putJson(
+          String path, Map<String, dynamic> body) async =>
+      _decode(await _send(
+          () => _client.put(_uri(path),
+              headers: {..._authHeaders, 'Content-Type': 'application/json'},
+              body: jsonEncode(body)),
+          _shortTimeout));
+
+  /// Harvest, spending and profit per plot and season: {rows: [...], areas: {plot: acres}}.
+  Future<Map<String, dynamic>> yields() => _getJson('/api/v1/yield');
+
+  /// Sets a plot's size in acres (null removes it).
+  Future<Map<String, dynamic>> setPlotArea(String plot, double? acres) =>
+      _putJson('/api/v1/plots/area', {'plot': plot, 'acres': acres});
+
+  /// Latest price, own sales and village weekly averages for [crop].
+  Future<Map<String, dynamic>> priceTrend(String crop) =>
+      _getJson('/api/v1/prices/trend',
+          query: {'crop': crop}, timeout: const Duration(seconds: 25));
+
+  Future<Map<String, dynamic>> priceTargets() =>
+      _getJson('/api/v1/prices/targets');
+
+  /// Sets the sell-alert price in Rs/kg (null removes it).
+  Future<Map<String, dynamic>> setPriceTarget(String crop, double? rsPerKg) =>
+      _putJson('/api/v1/prices/target', {'crop': crop, 'rs_per_kg': rsPerKg});
+
+  /// Today's farm news as text in [language].
+  Future<String> briefing(String language) async =>
+      '${(await _getJson('/api/v1/briefing', query: {
+            'language': language
+          }, timeout: const Duration(seconds: 25)))['text'] ?? ''}';
+
+  /// The village board: {village, posts}. A profile without a village gives a conflict error.
+  Future<Map<String, dynamic>> community() => _getJson('/api/v1/community');
+
+  Future<Map<String, dynamic>> postCommunity(String text,
+      {int? replyTo, Uint8List? photo}) async {
+    final req = http.MultipartRequest('POST', _uri('/api/v1/community'))
+      ..headers.addAll(_authHeaders)
+      ..fields['text'] = text
+      ..fields.addAll({if (replyTo != null) 'reply_to': '$replyTo'});
+    if (photo != null)
+      req.files.add(
+          http.MultipartFile.fromBytes('file', photo, filename: 'photo.jpg'));
+    return (_decode(await _send(
+        () async => http.Response.fromStream(await _client.send(req)),
+        const Duration(seconds: 60)))['post'] as Map<String, dynamic>);
+  }
+
+  Future<Uint8List> communityPhoto(int id) =>
+      _getBytes('/api/v1/community/$id/photo');
+
+  Future<void> deleteCommunity(int id) async => _decode(await _send(
+      () =>
+          _client.delete(_uri('/api/v1/community/$id'), headers: _authHeaders),
+      _shortTimeout));
+
+  /// Admin: every post of every village, hidden ones included.
+  Future<List<Map<String, dynamic>>> adminCommunity() async =>
+      ((await _getJson('/api/v1/admin/community'))['posts'] as List? ??
+              const [])
+          .cast<Map<String, dynamic>>();
+
+  Future<void> hideCommunity(int id, bool hidden) async =>
+      _postJson('/api/v1/admin/community/$id/hide', {'hidden': hidden});
 
   Future<Map<String, dynamic>> weather(String location,
           {String crop = 'Tomato', String? detectedDisease}) =>

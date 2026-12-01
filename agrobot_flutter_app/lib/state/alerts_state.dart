@@ -6,6 +6,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../l10n.dart';
 import 'session_state.dart';
 
+/// 33.0 -> 33, 32.5 -> 32.5
+String _n(Object? v) =>
+    v is num && v == v.roundToDouble() ? '${v.round()}' : '$v';
+
 /// Farmer-readable text for one alert from /api/v1/alerts (values are the real readings).
 String alertText(BuildContext context, Map<String, dynamic> a) {
   final args = {'device': a['device'], 'value': a['value']};
@@ -44,6 +48,13 @@ String alertText(BuildContext context, Map<String, dynamic> a) {
             ? 'Strong wind today (gusts {value} km/h). Do not spray; support tall plants.'
             : 'Strong wind tomorrow (gusts {value} km/h). Do not spray; support tall plants.',
         args),
+    'price_target' => context.tr(
+          '{crop} price is Rs {value}/kg - above your target Rs {threshold}. Good time to sell.',
+          {
+            'crop': context.tr('${a['crop']}'),
+            'value': _n(a['value']),
+            'threshold': _n(a['threshold'])
+          }),
     _ => '${a['code']} (${a['device']})',
   };
 }

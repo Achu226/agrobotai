@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../l10n.dart';
 import '../services/api_client.dart';
 import '../services/reminders.dart';
+import 'farm_money_screens.dart';
 import '../services/voice.dart';
 import '../state/session_state.dart';
 import '../widgets/common.dart';
@@ -209,6 +210,14 @@ class _DiaryViewState extends State<DiaryView> {
             if (entries.isNotEmpty)
               TextButton.icon(
                   onPressed: _shareRecords, icon: const Icon(Icons.ios_share), label: Text(context.tr('Share records (Excel file)'))),
+            OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const YieldScreen())),
+                icon: const Icon(Icons.agriculture),
+                label: Text(context.tr('Harvest & yield'))),
+            OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PricesScreen())),
+                icon: const Icon(Icons.show_chart),
+                label: Text(context.tr('Crop prices'))),
             const SizedBox(height: 12),
             if (entries.isEmpty)
               Text(context.tr('No diary entries yet. Record each spray, fertiliser or watering to keep track and get reminders.'),
@@ -633,10 +642,10 @@ class _DiaryFormState extends State<_DiaryForm> {
             onChanged: (v) => setState(() => _kind = v ?? _kind),
           ),
           const SizedBox(height: 10),
-          TextField(controller: _product, decoration: deco('Product (e.g. Neem oil)')),
+          TextField(controller: _product, decoration: deco(_kind == 'harvest' || _kind == 'sale' ? 'Crop (e.g. Tomato)' : 'Product (e.g. Neem oil)')),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: TextField(controller: _quantity, decoration: deco('Quantity'))),
+            Expanded(child: TextField(controller: _quantity, decoration: deco(_kind == 'harvest' || _kind == 'sale' ? 'Quantity (e.g. 8 quintal, 350 kg)' : 'Quantity'))),
             const SizedBox(width: 8),
             Expanded(
                 child: TextField(

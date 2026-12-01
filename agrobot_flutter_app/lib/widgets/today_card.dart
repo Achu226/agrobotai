@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n.dart';
 import '../screens/diary_screen.dart' show diaryKinds;
 import '../services/reminders.dart';
+import '../services/voice.dart';
 import '../state/alerts_state.dart' show alertText;
 import '../state/session_state.dart';
 import 'common.dart';
@@ -20,6 +21,28 @@ class TodayCard extends StatefulWidget {
 class _TodayCardState extends State<TodayCard> {
   late final Future<Map<String, dynamic>> _future = context.read<SessionState>().api.today();
   bool _weekly = false;
+  String? _briefing;
+  bool _briefingBusy = false;
+
+  /// Fetches today's farm news and reads it aloud (a second tap stops it).
+  Future<void> _listen() async {
+    final voice = VoiceController.shared;
+    if (voice.isActive('briefing')) return voice.stop();
+    final session = context.read<SessionState>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _briefingBusy = true);
+    try {
+      final text = _briefing ?? await session.api.briefing(session.language);
+      if (!mounted) return;
+      setState(() => _briefing = text);
+      await voice.toggle('briefing', text, session);
+      if (voice.error != null) messenger.showSnackBar(SnackBar(content: Text(voice.error!)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _briefingBusy = false);
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -88,6 +111,11 @@ class _TodayCardState extends State<TodayCard> {
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              TextButton.icon(
+                  onPressed: _briefingBusy ? null : _listen,
+                  icon: const Icon(Icons.volume_up_outlined, color: kGreen),
+                  label: Text(context.tr("Listen to today's farm news"))),
+              if (_briefing != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(_briefing!)),
               if (sprayLine != null) line(Icons.sanitizer_outlined, sprayLine),
               for (final r in reminders)
                 line(Icons.alarm,

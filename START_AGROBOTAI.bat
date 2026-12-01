@@ -17,7 +17,7 @@ REM ---- 1. Server (start.bat: packages, checks, Ollama, USB link, server) in it
 powershell -NoProfile -Command "try { Invoke-WebRequest -Uri 'http://localhost:8000/health' -TimeoutSec 2 -UseBasicParsing | Out-Null; exit 0 } catch { exit 1 }" >nul 2>&1
 if errorlevel 1 (
     echo [1/4] Starting the AI server window ...
-    start "AGROBOTAI AI Server" cmd /c start.bat
+    start "AGROBOTAI AI Server" cmd /c ""%~dp0start.bat""
 ) else (
     echo [1/4] AI server already running.
 )
