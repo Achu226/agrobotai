@@ -23,5 +23,13 @@
     "min_brightness": 27.06,
     "max_brightness": 239.19,
     "n_images": 5411
+  },
+  "produce": {
+    "temperature": 0.8589,
+    "test_accuracy_single_view": 98.47,
+    "ece_test_before": 0.007,
+    "ece_test_after": 0.011,
+    "n_test": 979,
+    "fitted": "2026-12-01"
   }
 }
