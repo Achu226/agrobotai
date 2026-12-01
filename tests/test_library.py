@@ -95,4 +95,5 @@ def test_library_endpoints(monkeypatch):
     entry = phone.get("/api/v1/library/aphids?language=hi", headers=headers).json()["entry"]
     assert entry["name"] == "माहू" and entry["kind"] == "pest"
     assert phone.get("/api/v1/library/nonsense?language=ta", headers=headers).status_code == 404
-    assert phone.get("/api/v1/library?language=ta").status_code == 401
+    # the library is public (website #library page needs no login)
+    assert phone.get("/api/v1/library?language=ta").status_code == 200
