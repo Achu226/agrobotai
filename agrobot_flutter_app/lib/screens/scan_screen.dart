@@ -114,6 +114,48 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Uint8List? _offlineFor;
   Map<String, dynamic>? _offline;
 
+  /// Photo of one fruit or vegetable -> fresh / rotten (only when the model is sure).
+  Future<void> _checkProduce() async {
+    final file = await ImagePicker().pickImage(
+        source: ImageSource.camera, maxWidth: 1600, imageQuality: 90);
+    if (file == null || !mounted) return;
+    final session = context.read<SessionState>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final r = await session.api.produceQuality(
+          await file.readAsBytes(), session.language == 'ta' ? 'ta' : 'en');
+      if (!mounted) return;
+      final label = r['label'] as String?;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: Icon(
+              label == 'fresh'
+                  ? Icons.check_circle
+                  : label == 'rotten'
+                      ? Icons.warning_amber
+                      : Icons.help_outline,
+              color: label == 'fresh' ? kGreen : Colors.orange.shade800,
+              size: 40),
+          title: Text(ctx.tr(switch (label) {
+            'fresh' => 'Fresh',
+            'rotten' => 'Rotten or damaged',
+            'not_produce' => 'Not a fruit or vegetable',
+            _ => 'Not sure: take a closer photo of one fruit',
+          })),
+          content: Text('${r['advice'] ?? ''}\n(${r['confidence']}%)'),
+          actions: [
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(ctx.tr('Done')))
+          ],
+        ),
+      );
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _downloadOffline() async {
     final messenger = ScaffoldMessenger.of(context);
     final api = context.read<SessionState>().api;
@@ -127,7 +169,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               ? 'Offline scanner ready: leaves are checked on the phone when the laptop cannot be reached.'
               : 'This server has no offline scanner yet.'))));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('${context.tr('Download failed')}: ${e is ApiException ? e.message : e}')));
+      messenger.showSnackBar(SnackBar(
+          content: Text(
+              '${context.tr('Download failed')}: ${e is ApiException ? e.message : e}')));
     } finally {
       if (mounted) setState(() => _downloading = false);
     }
@@ -135,11 +179,14 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
   void _onChange() {
     final img = _c.capturedImage;
-    if (_c.phase == ScanPhase.savedOffline && img != null && !identical(img, _offlineFor)) {
+    if (_c.phase == ScanPhase.savedOffline &&
+        img != null &&
+        !identical(img, _offlineFor)) {
       _offlineFor = img;
       _offline = null;
       OfflineModel.instance.classify(img).then((r) {
-        if (mounted && identical(_offlineFor, img)) setState(() => _offline = r);
+        if (mounted && identical(_offlineFor, img))
+          setState(() => _offline = r);
       }).catchError((_) {});
     }
     if (img != null && !identical(img, _checked)) {
@@ -295,13 +342,6 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             Text(context.tr(_c.message!),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.orange.shade900)),
-          if (!_offlineReady)
-            TextButton.icon(
-                onPressed: _downloading ? null : _downloadOffline,
-                icon: _downloading
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.download_for_offline_outlined),
-                label: Text(context.tr(_downloading ? 'Downloading offline scanner…' : 'Download offline scanner (40 MB)'))),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
@@ -332,6 +372,23 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               ),
             ),
           ]),
+          // Extra tools below Capture, so the main button stays in view on small phones
+          TextButton.icon(
+              onPressed: _c.busy ? null : _checkProduce,
+              icon: const Icon(Icons.shopping_basket_outlined),
+              label: Text(context.tr('Check fruit or vegetable quality'))),
+          if (!_offlineReady)
+            TextButton.icon(
+                onPressed: _downloading ? null : _downloadOffline,
+                icon: _downloading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.download_for_offline_outlined),
+                label: Text(context.tr(_downloading
+                    ? 'Downloading offline scanner…'
+                    : 'Download offline scanner (40 MB)'))),
         ];
       case ScanPhase.imageCaptured:
       case ScanPhase.analyzing:
@@ -346,7 +403,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               child: Image.memory(_c.capturedImage!,
                   height: 240, fit: BoxFit.cover, gaplessPlayback: true)),
           const SizedBox(height: 12),
-          if (_offline != null) ...[_offlineResult(_offline!), const SizedBox(height: 12)],
+          if (_offline != null) ...[
+            _offlineResult(_offline!),
+            const SizedBox(height: 12)
+          ],
           MessagePanel(
               icon: Icons.save_alt,
               title: 'Saved on this phone',
@@ -393,16 +453,29 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Widget _offlineResult(Map<String, dynamic> r) {
     final conf = (r['confidence'] as double).toStringAsFixed(0);
     final (String title, MaterialColor color) = r['sure'] == true
-        ? (context.tr('Offline check: {name} ({conf}%)', {'name': context.tr('${r['display_name']}'), 'conf': conf}), Colors.teal)
+        ? (
+            context.tr('Offline check: {name} ({conf}%)',
+                {'name': context.tr('${r['display_name']}'), 'conf': conf}),
+            Colors.teal
+          )
         : r['not_supported'] == true
-            ? (context.tr('Offline check: not a crop the model knows'), Colors.grey)
-            : (context.tr('Offline check: not sure. Retake in daylight with one leaf filling the frame.'), Colors.orange);
+            ? (
+                context.tr('Offline check: not a crop the model knows'),
+                Colors.grey
+              )
+            : (
+                context.tr(
+                    'Offline check: not sure. Retake in daylight with one leaf filling the frame.'),
+                Colors.orange
+              );
     return MessagePanel(
         icon: Icons.phone_android,
         title: title,
         message: [
-          if (r['crop'] != null) '${context.tr('Crop')}: ${context.tr('${r['crop']}')}',
-          context.tr('Checked on this phone. The full result with advice and pests comes when the laptop is reachable.'),
+          if (r['crop'] != null)
+            '${context.tr('Crop')}: ${context.tr('${r['crop']}')}',
+          context.tr(
+              'Checked on this phone. The full result with advice and pests comes when the laptop is reachable.'),
         ].join('\n'),
         color: color);
   }

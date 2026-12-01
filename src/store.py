@@ -524,7 +524,7 @@ def review_accuracy() -> dict:
         """).fetchall()
     per: dict = {}
     for r in rows:
-        a = per.setdefault(r["answer"] or "unknown", {"answer": r["answer"] or "unknown", "approved": 0, "rejected": 0, "really": {}})
+        a = per.setdefault(r["answer"] or "Older scan (no result stored)", {"answer": r["answer"] or "Older scan (no result stored)", "approved": 0, "rejected": 0, "really": {}})
         a[r["review_status"]] += 1
         if r["review_status"] == "rejected" and r["correct_label"]:
             a["really"][r["correct_label"]] = a["really"].get(r["correct_label"], 0) + 1

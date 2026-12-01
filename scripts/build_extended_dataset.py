@@ -106,14 +106,14 @@ def save(img: Image.Image, path: Path) -> None:
     img.save(path, "JPEG", quality=90)
 
 
-def parquet_images(path: Path):
+def parquet_images(path: Path, batch_size: int = 64):
     pf = pq.ParquetFile(path)
     feats = json.loads(pf.schema_arrow.metadata[b"huggingface"])["info"]["features"]
     # Column names differ between datasets ("label"/"labels", "image"/"img"): find them by type
     image_col = next(k for k, v in feats.items() if isinstance(v, dict) and v.get("_type") == "Image")
     label_col = next((k for k, v in feats.items() if isinstance(v, dict) and "names" in v), None)
     names = feats[label_col]["names"] if label_col else None
-    for batch in pf.iter_batches(batch_size=64, columns=[image_col] + ([label_col] if label_col else [])):
+    for batch in pf.iter_batches(batch_size=batch_size, columns=[image_col] + ([label_col] if label_col else [])):
         labels = batch.column(label_col).to_pylist() if label_col else [None] * batch.num_rows
         for img, label in zip(batch.column(image_col).to_pylist(), labels):
             yield (names[label] if names is not None and label is not None else None), img["bytes"]

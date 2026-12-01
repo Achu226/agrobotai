@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, FlaskConical, ShoppingBasket, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, Wallet } from 'lucide-react';
 
 // Farmer's own page on the website (open http://localhost:8000/#farm): the same tools as the phone app's
 // Weather tab and farm diary. Signs in with the farmer's app account; everything comes from /api/v1.
@@ -296,6 +296,210 @@ function CropCalendar({ api }) {
   );
 }
 
+// Spray safety, government schemes, crop rotation and the crop-insurance premium (same text as the app)
+function FarmGuides({ api }) {
+  const [g, setG] = useState(null);
+  const [lang, setLang] = useState('en');
+  const [rot, setRot] = useState(null);
+  const [ins, setIns] = useState({ season: 'kharif', sum: '', acres: '1' });
+  const [premium, setPremium] = useState(null);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => { api(`/api/v1/guides?language=${lang}`).then(setG, () => setG(null)); }, [api, lang]);
+  if (!g) return null;
+  const calc = async (e) => {
+    e.preventDefault();
+    try {
+      setPremium(await api(`/api/v1/insurance-premium?${new URLSearchParams({ season: ins.season, sum_insured_per_acre: ins.sum, acres: ins.acres })}`));
+      setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  return (
+    <div className="card-section">
+      <div className="section-title"><BookOpen size={18} /> Farm guides
+        <button type="button" className="btn-secondary" style={{ marginLeft: 12, padding: '2px 10px' }} onClick={() => setLang(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>
+      </div>
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🧤 Spray safety</summary>
+        <ol>{g.spray_safety.map((s, i) => <li key={i}>{s}</li>)}</ol></details>
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🏛️ Government schemes</summary>
+        {g.schemes.map((s) => (
+          <p key={s.link}><b>{s.name}</b> — {s.what}<br /><span style={muted}>{s.how}</span> <a href={s.link} target="_blank" rel="noreferrer">{s.link}</a></p>
+        ))}
+        <p style={muted}>{g.schemes_note}</p></details>
+      {g.soils && <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🪨 Know your soil</summary>
+        {g.soils.map((x) => <p key={x.key}><b>{x.name}</b> — {x.look}<br /><b>Good crops:</b> {x.crops.join(', ')}<br /><span style={muted}>{x.care}</span></p>)}
+        <p style={muted}>{g.soil_note}</p></details>}
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🔄 Crop rotation: what to grow next</summary>
+        <label>Last crop on the plot <select defaultValue="" onChange={(e) => api(`/api/v1/rotation?last_crop=${encodeURIComponent(e.target.value)}`).then(setRot, () => setRot(null))} style={input}>
+          <option value="" disabled>Choose…</option>{g.rotation_crops.map((c) => <option key={c}>{c}</option>)}</select></label>
+        {rot && <p><b style={{ color: '#15803d' }}>Good next: {rot.good_next.join(', ')}</b><br /><span style={{ color: '#b91c1c' }}>Avoid: {rot.avoid.join(', ')}</span><br />{rot.why[lang]}</p>}
+      </details>
+      <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>🛡️ Crop insurance premium (PMFBY)</summary>
+        <form onSubmit={calc} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, alignItems: 'end' }}>
+          <label>Season<select value={ins.season} onChange={(e) => setIns({ ...ins, season: e.target.value })} style={input}>
+            <option value="kharif">Kharif food / oilseed: 2%</option><option value="rabi">Rabi food / oilseed: 1.5%</option>
+            <option value="commercial">Commercial / horticulture: 5%</option></select></label>
+          <label>Sum insured per acre (₹, from your bank)<input type="number" min="1" required value={ins.sum} onChange={(e) => setIns({ ...ins, sum: e.target.value })} style={input} /></label>
+          <label>Acres<input type="number" min="0.01" step="any" required value={ins.acres} onChange={(e) => setIns({ ...ins, acres: e.target.value })} style={input} /></label>
+          <button className="btn-primary" type="submit">Calculate</button>
+        </form>
+        {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
+        {premium && <p><b>You pay ₹{premium.farmer_pays.toLocaleString()}</b> for a sum insured of ₹{premium.sum_insured.toLocaleString()}. <span style={muted}>{premium.note}</span></p>}
+      </details>
+    </div>
+  );
+}
+
+// Days and wages per worker, from the diary's Labour entries (item = worker name, quantity = days)
+function LabourBook({ api, entries }) {
+  const [workers, setWorkers] = useState([]);
+  useEffect(() => { api('/api/v1/labour').then((b) => setWorkers(b.workers), () => setWorkers([])); }, [api, entries]);
+  if (!workers.length) return null;
+  return (
+    <div style={{ marginTop: 12 }}>
+      <b>👷 Labour book</b>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead><tr>{['Worker', 'Days', 'Paid', 'Last day'].map((h) => <th key={h} style={{ textAlign: 'left', padding: 6, borderBottom: '1px solid #e2e8f0' }}>{h}</th>)}</tr></thead>
+        <tbody>{workers.map((w) => <tr key={w.name}><td style={{ padding: 6 }}>{w.name}</td><td style={{ padding: 6 }}>{w.days}</td><td style={{ padding: 6 }}>₹{Math.round(w.paid).toLocaleString()}</td><td style={{ padding: 6 }}>{w.last}</td></tr>)}</tbody>
+      </table>
+      <p style={muted}>Add labour as a diary entry: worker name as the item, days as the quantity, wages as the amount.</p>
+    </div>
+  );
+}
+
+// Opened from a plot QR sticker (#farm&plot=North): that plot's latest scans and its season report
+function PlotFromQr({ api, download }) {
+  const plot = decodeURIComponent((window.location.hash.match(/[#&]plot=([^&]+)/) || [])[1] || '');
+  const [scans, setScans] = useState([]);
+  useEffect(() => { if (plot) api('/api/v1/plots').then((b) => setScans((b.plots.find((p) => p.plot === plot) || {}).scans || []), () => setScans([])); }, [api, plot]);
+  if (!plot) return null;
+  const last = scans[scans.length - 1];
+  return (
+    <div className="card-section" style={{ borderLeft: '6px solid #15803d' }}>
+      <div className="section-title"><Sprout size={18} /> Plot: {plot}</div>
+      <p>{scans.length} scan(s){last ? <> · latest {last.captured_at?.slice(0, 10)}: <b>{last.disease_label || last.pest_label || last.summary_state}</b></> : ''}</p>
+      <button className="btn-secondary" onClick={() => download(`/api/v1/plots/report.pdf?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_season.pdf`)}><Download size={14} /> Season report</button>
+    </div>
+  );
+}
+
+// Shop bill photo -> the laptop reads the items -> tick and save them into the diary
+function BillUpload({ api, onSaved }) {
+  const [bill, setBill] = useState(null);
+  const [pick, setPick] = useState([]);
+  const [plot, setPlot] = useState('');
+  const [msg, setMsg] = useState(null);
+  const read = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('Reading the bill… (up to a minute)');
+    setBill(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const r = await api('/api/v1/read/bill', { method: 'POST', body });
+      if (!r.is_bill || !r.items.length) { setMsg('This does not look like a shop bill. Take the photo straight, in good light.'); return; }
+      setBill(r); setPick(r.items.map(() => true)); setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  const save = async () => {
+    let n = 0;
+    for (const [i, it] of bill.items.entries()) {
+      if (!pick[i]) continue;
+      await api('/api/v1/diary', { method: 'POST', body: JSON.stringify({ plot, kind: it.kind, product: it.name, quantity: it.quantity || '',
+        cost: it.amount, note: [bill.shop, 'from a bill photo'].filter(Boolean).join(' • '), done_on: bill.date || today() }) });
+      n += 1;
+    }
+    setBill(null); setMsg(`${n} entries saved in the diary.`); onSaved();
+  };
+  return (
+    <div style={{ margin: '8px 0' }}>
+      <label className="btn-secondary" style={{ cursor: 'pointer', display: 'inline-block' }}>📷 Upload a shop bill photo<input type="file" accept="image/*" onChange={read} style={{ display: 'none' }} /></label>
+      {msg && <span style={{ marginLeft: 8, color: '#b45309' }}>{msg}</span>}
+      {bill && (
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 10, marginTop: 8 }}>
+          <b>{bill.shop || 'Bill'}{bill.date ? ` · ${bill.date}` : ''}</b> <span style={muted}>Check each line against the bill.</span>
+          {bill.items.map((it, i) => (
+            <label key={i} style={{ display: 'block' }}><input type="checkbox" checked={pick[i]} onChange={(e) => setPick(pick.map((v, j) => (j === i ? e.target.checked : v)))} />
+              {' '}{it.name} · {KINDS[it.kind] || it.kind} · {it.quantity || '—'} · {it.amount != null ? rs(it.amount) : '—'}</label>
+          ))}
+          {bill.total != null && <p style={muted}>Bill total: {rs(bill.total)}</p>}
+          <label>Plot <input value={plot} onChange={(e) => setPlot(e.target.value)} maxLength={60} style={input} /></label>
+          <button className="btn-primary" disabled={!plot.trim()} onClick={save}>Save ticked items</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Pesticide label photo -> banned in India?, waiting period, and whether it fits one of the farmer's scans
+function PesticideCheck({ api }) {
+  const [scans, setScans] = useState([]);
+  const [scanId, setScanId] = useState('');
+  const [r, setR] = useState(null);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => { api('/api/v1/scans?limit=20').then((b) => setScans(b.scans.filter((x) => x.disease_state === 'disease_detected' || x.pest_state === 'pest_detected')), () => setScans([])); }, [api]);
+  const read = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('Reading the label… (up to a minute)'); setR(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      if (scanId) body.append('scan_id', scanId);
+      setR(await api('/api/v1/read/pesticide', { method: 'POST', body })); setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  return (
+    <div className="card-section">
+      <div className="section-title"><FlaskConical size={18} /> Pesticide bottle check</div>
+      <p style={muted}>Photograph the front of the bottle or packet before spraying. The laptop reads the label.</p>
+      <label>For which scan? <select value={scanId} onChange={(e) => setScanId(e.target.value)} style={input}>
+        <option value="">— no scan —</option>{scans.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.disease_label || x.pest_label} ({x.received_at?.slice(0, 10)})</option>)}</select></label>
+      <label className="btn-secondary" style={{ cursor: 'pointer', display: 'inline-block', marginTop: 8 }}>📷 Upload label photo<input type="file" accept="image/*" onChange={read} style={{ display: 'none' }} /></label>
+      {msg && <p style={{ color: '#b45309' }}>{msg}</p>}
+      {r && !r.is_label && <p>This does not look like a pesticide label.</p>}
+      {r?.is_label && (
+        <div style={{ marginTop: 8 }}>
+          <b>{r.product}</b> · {r.active_ingredients.map((i) => `${i.name} ${i.percent || ''}`).join(', ')} · {r.type}
+          {r.banned.length > 0 && <p style={{ background: '#fee2e2', color: '#991b1b', padding: 8, borderRadius: 8, fontWeight: 700 }}>⛔ BANNED in India: {r.banned.join(', ')}. Do not use it. <span style={{ fontWeight: 400 }}>{r.banned_note}</span></p>}
+          {r.fit && <p style={{ color: r.fit.verdict === 'listed' ? '#15803d' : '#b45309', fontWeight: 600 }}>{r.fit.message}</p>}
+          {r.waiting_days != null && <p>Waiting period {r.waiting_days} days: harvest from <b>{r.harvest_safe_from}</b>.</p>}
+          <p style={muted}>Read from the photo. Check the label yourself before spraying.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Fruit / vegetable photo -> fresh, rotten or not produce
+function ProduceCheck({ api }) {
+  const [r, setR] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const read = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('Checking…'); setR(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      setR(await api('/api/v1/produce-quality', { method: 'POST', body })); setMsg(null);
+    } catch (err) { setMsg(err.message); }
+  };
+  const label = { fresh: '✅ Fresh', rotten: '⚠️ Rotten or damaged', not_produce: '❓ Not a fruit or vegetable' };
+  return (
+    <div className="card-section">
+      <div className="section-title"><ShoppingBasket size={18} /> Fruit & vegetable quality</div>
+      <p style={muted}>Photograph one fruit or vegetable close up before selling or storing.</p>
+      <label className="btn-secondary" style={{ cursor: 'pointer', display: 'inline-block' }}>📷 Upload photo<input type="file" accept="image/*" onChange={read} style={{ display: 'none' }} /></label>
+      {msg && <p style={{ color: '#b45309' }}>{msg}</p>}
+      {r && <p style={{ fontSize: 18 }}><b>{r.label ? label[r.label] : 'Not sure: take a closer photo of one fruit'}</b> <span style={muted}>({r.confidence}%)</span><br />{r.advice}</p>}
+    </div>
+  );
+}
+
 function ProfitBook({ api, download }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
@@ -347,7 +551,7 @@ function ProfitBook({ api, download }) {
         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}>
           <thead><tr>{['Plot', 'Spent', 'Earned', 'Profit'].map((h) => <th key={h} style={{ textAlign: 'left', padding: 6, borderBottom: '2px solid #e2e8f0' }}>{h}</th>)}</tr></thead>
           <tbody>
-            {Object.entries(rows).map(([plot, r]) => <tr key={plot}><td style={{ padding: 6 }}>{plot} <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} title="Season report for the bank or a crop-insurance claim" onClick={() => download(`/api/v1/plots/report.pdf?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_season.pdf`)}><Download size={12} /> PDF</button></td><td style={{ padding: 6 }}>{rs(r.spent)}</td><td style={{ padding: 6 }}>{rs(r.earned)}</td>{profitCell(r)}</tr>)}
+            {Object.entries(rows).map(([plot, r]) => <tr key={plot}><td style={{ padding: 6 }}>{plot} <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} title="Season report for the bank or a crop-insurance claim" onClick={() => download(`/api/v1/plots/report.pdf?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_season.pdf`)}><Download size={12} /> PDF</button> <button type="button" className="btn-secondary" style={{ padding: '2px 8px', fontSize: 12 }} title="Print a QR sticker: any phone camera opens this plot" onClick={() => download(`/api/v1/plots/qr.svg?plot=${encodeURIComponent(plot)}`, `agrobotai_${plot.replace(/[^A-Za-z0-9]/g, '_')}_qr.svg`)}>QR</button></td><td style={{ padding: 6 }}>{rs(r.spent)}</td><td style={{ padding: 6 }}>{rs(r.earned)}</td>{profitCell(r)}</tr>)}
             {Object.keys(rows).length > 1 && <tr style={{ borderTop: '2px solid #e2e8f0' }}><td style={{ padding: 6 }}><b>All plots</b></td><td style={{ padding: 6 }}>{rs(total.spent)}</td><td style={{ padding: 6 }}>{rs(total.earned)}</td>{profitCell(total)}</tr>}
           </tbody>
         </table>
@@ -365,6 +569,8 @@ function ProfitBook({ api, download }) {
           ))}</tbody>
         </table>
       )}
+      <BillUpload api={api} onSaved={load} />
+      <LabourBook api={api} entries={entries} />
       <p style={muted}>Profit = money from sales − all costs written in the diary. The phone app's farm diary shows the same entries.</p>
     </div>
   );
@@ -455,11 +661,15 @@ export default function FarmerPanel({ apiBase }) {
         </form>
       ) : (
         <>
+          <PlotFromQr api={api} download={download} />
           <NearbyAlerts api={api} />
           <SprayAndWeather api={api} location={user?.location || ''} />
           <MarketPrices api={api} />
           <FertilizerCalculator api={api} />
           <CropCalendar api={api} />
+          <FarmGuides api={api} />
+          <PesticideCheck api={api} />
+          <ProduceCheck api={api} />
           <MyScans api={api} download={download} />
           <ProfitBook api={api} download={download} />
         </>

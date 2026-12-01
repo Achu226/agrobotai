@@ -200,3 +200,115 @@ def test_phone_model_endpoints(phone, monkeypatch, tmp_path):
     assert phone.get("/api/v1/phone-model").status_code == 401
     (tmp_path / "phone" / "disease_model.json").write_text(json.dumps({"classes": ["old"]}))
     assert phone.get("/api/v1/phone-model/info", headers=me).json() == {"available": False}  # stale phone model
+
+
+def test_insurance_premium_and_labour_book(phone):
+    me, _ = _register(phone, username="money_farmer")
+    p = phone.get("/api/v1/insurance-premium?season=rabi&sum_insured_per_acre=30000&acres=2", headers=me).json()
+    assert p["farmer_pays"] == 900 and p["farmer_share_pct"] == 1.5
+    assert phone.get("/api/v1/insurance-premium?season=summer&sum_insured_per_acre=1", headers=me).status_code == 422
+    for q, c in (("2", 1000), ("1", 500)):
+        phone.post("/api/v1/diary", headers=me, json={"plot": "North", "kind": "labour", "product": "Murugan", "quantity": q,
+                                                      "cost": c, "done_on": "2026-11-01"})
+    workers = phone.get("/api/v1/labour", headers=me).json()["workers"]
+    assert [(w["name"], w["days"], w["paid"]) for w in workers] == [("Murugan", 3.0, 1500)]
+
+
+def test_guides_and_rotation_are_public(phone):
+    g = phone.get("/api/v1/guides?language=ta").json()
+    assert g["language"] == "ta" and len(g["spray_safety"]) >= 6 and any("PM-KISAN" in s["name"] or "கிசான்" in s["name"] for s in g["schemes"])
+    r = phone.get("/api/v1/rotation?last_crop=Tomato").json()
+    assert "Potato" in r["avoid"] and r["why"]["ta"]
+    assert phone.get("/api/v1/rotation?last_crop=Mango").status_code == 422
+
+
+def test_plot_qr_sticker_and_public_library(phone):
+    me, _ = _register(phone, username="qr_farmer")
+    res = phone.get("/api/v1/plots/qr.svg?plot=North field", headers=me)
+    assert res.status_code == 200 and res.headers["content-type"].startswith("image/svg+xml") and b"<svg" in res.content
+    assert res.headers["x-plot-link"].endswith("/#farm&plot=North%20field")
+    assert phone.get("/api/v1/plots/qr.svg?plot=North").status_code == 401
+    assert phone.get("/api/v1/library?language=en").status_code == 200  # public fact sheets for the website page
+
+
+def test_readers_refuse_wrong_photos_and_draft_diary(phone, monkeypatch):
+    from src import photo_reader
+    from tests.conftest import jpeg_bytes, leaf_image
+
+    _install_both()
+    me, _ = _register(phone, username="reader_farmer")
+    other, _ = _register(phone, username="reader_other")
+    monkeypatch.setattr(photo_reader, "_ask", lambda prompt, jpeg, model: {"what": "A green leaf", "heading": ""})
+    files = {"file": ("x.jpg", jpeg_bytes(leaf_image(1)), "image/jpeg")}
+    assert phone.post("/api/v1/read/bill", headers=me, files=files).json()["is_bill"] is False
+    assert phone.post("/api/v1/read/pesticide", headers=me, files=files).json()["is_label"] is False
+    scan_id = _analyze(phone, me).json()["scan"]["id"]
+    assert phone.post("/api/v1/read/pesticide", headers=other, files=files, data={"scan_id": scan_id}).status_code == 404  # not your scan
+    answers = iter([{"what": "A pesticide bottle label", "heading": "SOILSHIELD"},
+                    {"product": "SoilShield", "active_ingredients": [{"name": "Phorate", "percent": "10%"}], "type": "insecticide",
+                     "waiting_days": 30}])
+    monkeypatch.setattr(photo_reader, "_ask", lambda prompt, jpeg, model: next(answers))
+    r = phone.post("/api/v1/read/pesticide", headers=me, files=files, data={"scan_id": scan_id}).json()
+    assert r["banned"] == ["Phorate"] and r["waiting_days"] == 30 and r["fit"]["verdict"] == "wrong_type"  # insecticide vs blight
+    monkeypatch.setattr("src.farm_advisor._complete", lambda messages, max_tokens, json_mode=False: (
+        '{"kind": "fertilizer", "product": "urea", "cost": 500, "days_ago": 0}', "test-model"))
+    d = phone.post("/api/v1/diary/from-text", headers=me, json={"text": "spent 500 on urea today"}).json()
+    assert d["kind"] == "fertilizer" and d["cost"] == 500 and d["product"] == "urea"
+    assert phone.get("/api/v1/diary", headers=me).json()["entries"] == []  # a draft is never saved by itself
+
+
+def test_pi_update_is_admin_only_single_and_uses_configured_host(phone, monkeypatch, tmp_path):
+    from src import config, pi_update
+
+    farmer, _ = _register(phone, username="not_admin")
+    admin = _admin_headers(phone)
+    assert phone.post("/api/v1/admin/pi/update", headers=farmer).status_code == 403
+    monkeypatch.setattr(pi_update, "LOG", tmp_path / "pi_update.log")
+    monkeypatch.setattr(pi_update.os, "name", "nt")
+    monkeypatch.setattr(config, "PI_URL", "")
+    assert "PI_URL" in phone.post("/api/v1/admin/pi/update", headers=admin).json()["error"]
+    monkeypatch.setattr(config, "PI_URL", "http://192.168.1.20:8000")
+    calls = []
+
+    class FakeProc:
+        returncode = 0
+
+        def __init__(self, args, **kw):
+            calls.append(args)
+            kw["stdout"].write("ALL CHECKS PASSED\n")
+            kw["stdout"].flush()
+            self.done = False
+
+        def poll(self):
+            return 0 if self.done else None
+
+    monkeypatch.setattr(pi_update.subprocess, "Popen", FakeProc)
+    monkeypatch.setattr(pi_update, "_state", {"proc": None, "started_at": None, "finished_at": None, "host": None})
+    first = phone.post("/api/v1/admin/pi/update", headers=admin).json()
+    assert first["started"] and first["running"] and calls[0][-3:] == ["-PiHost", "192.168.1.20", "-UpdateOnly"]
+    assert phone.post("/api/v1/admin/pi/update", headers=admin).json()["error"] == "An update is already running."
+    pi_update._state["proc"].done = True
+    done = phone.get("/api/v1/admin/pi/update", headers=admin).json()
+    assert not done["running"] and done["passed"] and done["exit_code"] == 0 and len(calls) == 1
+
+
+def test_produce_quality_and_banana_nutrient(phone, monkeypatch):
+    from src import extra_models
+    from tests.conftest import jpeg_bytes, leaf_image
+
+    me, _ = _register(phone, username="produce_farmer")
+    files = {"file": ("x.jpg", jpeg_bytes(leaf_image(1)), "image/jpeg")}
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: None)
+    assert phone.post("/api/v1/produce-quality", headers=me, files=files).status_code == 503  # model not installed
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: {"label": "rotten", "confidence": 97.0, "top": []})
+    r = phone.post("/api/v1/produce-quality", headers=me, files=files, data={"language": "ta"}).json()
+    assert r["label"] == "rotten" and "அழுகியது" in r["advice"]
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: {"label": None, "confidence": 51.0, "top": []})
+    assert phone.post("/api/v1/produce-quality", headers=me, files=files).json()["advice"] is None  # not sure: no verdict
+    from src import inference_service
+
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: {"label": "Potassium", "confidence": 95.0, "top": []})
+    n = inference_service.banana_nutrient(leaf_image(1), "en")
+    assert n["state"] == "deficiency" and "potash" in n["advice"]
+    monkeypatch.setattr(extra_models, "classify", lambda name, img: (_ for _ in ()).throw(RuntimeError("broken")))
+    assert inference_service.banana_nutrient(leaf_image(1), "en") is None  # never breaks the scan

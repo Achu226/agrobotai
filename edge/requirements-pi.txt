@@ -13,5 +13,6 @@ python-dotenv
 # Farmer advice client (talks to an Ollama server; optional) and PDF scan reports
 openai
 reportlab
+segno
 # Chlorophyll / carotenoid heatmap images in every analysis
 matplotlib

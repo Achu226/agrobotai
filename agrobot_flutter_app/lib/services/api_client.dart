@@ -172,6 +172,43 @@ class AgrobotApi {
   /// Advice and chat are written by the laptop's local AI; Indian-language answers can take a minute or more.
   static const advisorTimeout = Duration(seconds: 240);
 
+  /// Spray safety, government schemes and rotation crops in [language] (public).
+  Future<Map<String, dynamic>> guides(String language) => _getJson('/api/v1/guides', query: {'language': language});
+
+  /// Next-crop advice after [lastCrop].
+  Future<Map<String, dynamic>> rotation(String lastCrop) => _getJson('/api/v1/rotation', query: {'last_crop': lastCrop});
+
+  /// Farmer's PMFBY premium share for [season] (kharif / rabi / commercial).
+  Future<Map<String, dynamic>> insurancePremium(String season, double sumInsuredPerAcre, double acres) => _getJson(
+      '/api/v1/insurance-premium',
+      query: {'season': season, 'sum_insured_per_acre': '$sumInsuredPerAcre', 'acres': '$acres'});
+
+  /// Days and wages per worker from the diary's labour entries.
+  Future<List<Map<String, dynamic>>> labour() async =>
+      ((await _getJson('/api/v1/labour'))['workers'] as List? ?? const []).cast<Map<String, dynamic>>();
+
+  /// Shop bill photo -> draft diary items (is_bill false when the photo is not a bill).
+  Future<Map<String, dynamic>> readBill(Uint8List jpeg) => _postPhoto('/api/v1/read/bill', jpeg);
+
+  /// Pesticide label photo -> ingredients, waiting period, banned check, and fit with scan [scanId].
+  Future<Map<String, dynamic>> readPesticide(Uint8List jpeg, {int? scanId}) =>
+      _postPhoto('/api/v1/read/pesticide', jpeg, fields: {if (scanId != null) 'scan_id': '$scanId'});
+
+  /// Fruit / vegetable photo -> fresh, rotten or not produce (label null = not sure).
+  Future<Map<String, dynamic>> produceQuality(Uint8List jpeg, String language) =>
+      _postPhoto('/api/v1/produce-quality', jpeg, fields: {'language': language});
+
+  /// A sentence about farm work -> one draft diary entry (not saved).
+  Future<Map<String, dynamic>> diaryFromText(String text) => _postJson('/api/v1/diary/from-text', {'text': text});
+
+  Future<Map<String, dynamic>> _postPhoto(String path, Uint8List jpeg, {Map<String, String> fields = const {}}) async {
+    final req = http.MultipartRequest('POST', _uri(path))
+      ..headers.addAll(_authHeaders)
+      ..fields.addAll(fields)
+      ..files.add(http.MultipartFile.fromBytes('file', jpeg, filename: 'photo.jpg'));
+    return _decode(await _send(() async => http.Response.fromStream(await _client.send(req)), const Duration(seconds: 240)));
+  }
+
   /// The disease model for scanning with no connection (classes, names, calibration; `available` false if none).
   Future<Map<String, dynamic>> phoneModelInfo() =>
       _getJson('/api/v1/phone-model/info');

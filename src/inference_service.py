@@ -421,6 +421,8 @@ def analyze(image_rgb: np.ndarray, crop: str | None = None, include_advice: bool
     elif include_advice and summary_state in ADVISABLE_STATES:
         result["advice"] = farm_advisor.advise_scan(result, language, sensors)
         result["advice_by_language"] = {result["advice"]["language"]: result["advice"]}
+    if crop_name == "Banana":  # banana leaf: also check nutrient deficiency (src/extra_models.py)
+        result["nutrient"] = banana_nutrient(image_rgb, language)
     result["spoken"] = spoken_summary(result, language)
     return result
 
@@ -435,6 +437,22 @@ _SPOKEN = {
     "unsupported": {"ta": "இந்தச் செடி, மாதிரிக்குத் தெரிந்த பயிர்களில் இல்லை. அதனால் நோய் கண்டறியப்படவில்லை.",
                     "en": "This plant is not one of the crops the model knows, so no diagnosis was made."},
 }
+
+
+def banana_nutrient(image_rgb: np.ndarray, language: str) -> dict | None:
+    """Nutrient deficiency of a banana leaf, or None when that model is not installed or failed."""
+    from src import extra_models
+    from src.farm_guides import BANANA_NUTRIENT, NUTRIENT_NOTE
+
+    try:
+        r = extra_models.classify("banana_nutrient", image_rgb)
+    except Exception:  # noqa: BLE001 - an optional model must never break the leaf scan
+        return None
+    if r is None:
+        return None
+    i = 1 if language == "ta" else 0
+    return r | {"state": "unsure" if r["label"] is None else ("healthy" if r["label"] == "Healthy" else "deficiency"),
+                "advice": BANANA_NUTRIENT[r["label"]][i] if r["label"] else None, "note": NUTRIENT_NOTE[i]}
 
 
 def spoken_summary(result: dict, language: str) -> dict:

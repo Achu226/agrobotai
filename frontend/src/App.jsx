@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, Component } from 'react';
 import AdminPanel from './AdminPanel';
 import FarmerPanel from './FarmerPanel';
+import LibraryPage from './LibraryPage';
 import {
   Leaf,
   Bug,
@@ -843,6 +844,7 @@ function AppContent() {
           <div className="agri-badge"><Target size={16} /> Severity Engine: <b>HSV/LAB Segmentation</b></div>
           <div className="agri-badge"><CloudSun size={16} /> Weather Radar: <b>Epidemiology AI</b></div>
           <a className="agri-badge" href="#farm" style={{ textDecoration: 'none' }}><Sparkles size={16} /> <b>My farm: spray, prices, fertilizer, profit</b></a>
+          <a className="agri-badge" href="#library" style={{ textDecoration: 'none' }}><b>📚 Disease guide & posters</b></a>
           <a className="agri-badge" href="#admin" style={{ textDecoration: 'none' }}><ShieldCheck size={16} /> <b>Administrator</b></a>
         </div>
       </div>
@@ -1957,7 +1959,8 @@ export default function App() {
   }, []);
   return (
     <ErrorBoundary>
-      {hash === '#admin' ? <AdminPanel apiBase={API_BASE} /> : hash === '#farm' ? <FarmerPanel apiBase={API_BASE} /> : <AppContent />}
+      {hash === '#admin' ? <AdminPanel apiBase={API_BASE} /> : hash.startsWith('#farm') ? <FarmerPanel apiBase={API_BASE} />
+        : hash === '#library' ? <LibraryPage apiBase={API_BASE} /> : <AppContent />}
     </ErrorBoundary>
   );
 }

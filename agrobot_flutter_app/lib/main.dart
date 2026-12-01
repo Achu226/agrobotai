@@ -9,6 +9,7 @@ import 'screens/home_screens.dart';
 import 'screens/login_screen.dart';
 import 'state/alerts_state.dart';
 import 'state/session_state.dart';
+import 'widgets/pin_lock.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -98,6 +99,8 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     final s = context.watch<SessionState>();
     if (!s.isSignedIn) return const LoginScreen();
-    return ChangeNotifierProvider.value(value: _alerts, child: s.user!.isAdmin ? const AdminHome() : const FarmerHome());
+    return PinGate(
+        onForgot: s.signOut,
+        child: ChangeNotifierProvider.value(value: _alerts, child: s.user!.isAdmin ? const AdminHome() : const FarmerHome()));
   }
 }

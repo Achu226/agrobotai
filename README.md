@@ -159,6 +159,7 @@ Measured on **held-out photos the models never saw in training** (duplicates kep
 ```bat
 SETUP_ALL.bat     :: Python venv, packages, website build, firewall rule
 start.bat         :: server on http://<laptop-ip>:8000
+START_AGROBOTAI.bat  :: one click: server + local AI (gemma3) + website + opens the app on a USB phone
 ```
 
 From the [latest release](https://github.com/Achu226/agrobotai/releases/latest) put `disease_model.pt`,
