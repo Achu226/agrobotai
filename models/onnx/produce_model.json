@@ -1,0 +1,9 @@
+{
+  "name": "produce",
+  "classes": [
+    "fresh",
+    "not_produce",
+    "rotten"
+  ],
+  "architecture": "efficientnet_v2_s"
+}
