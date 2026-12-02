@@ -1,69 +1,39 @@
-# AGROBOTAI - New Laptop Transfer Guide
+# AGROBOTAI - set up again after a Windows reinstall or on a new laptop
 
-## What to Copy to the New Laptop
+## 1. Before you wipe the disk: what is NOT on GitHub
 
-Copy the **entire `AGROBOTAI` folder** to the new laptop (any drive works, e.g. `E:\AGROBOTAI` — all paths are relative).
+GitHub has all the code. These files are kept off GitHub on purpose (secrets, farmers' data, size) and must be
+copied to an external drive:
 
-### Critical files/folders (MUST copy):
-| File/Folder | What | Size |
+| What | Where | Why it matters |
 |---|---|---|
-| `models/pest_model.pt` | Pest detection AI model (EfficientNetV2-S) | ~78 MB |
-| `models/disease_model.pt` | Disease detection AI model (EfficientNetV2-S) | ~78 MB |
-| `models/pest_classes.json` | Pest class labels | tiny |
-| `models/disease_classes.json` | Disease class labels | tiny |
-| `frontend/dist/` | Pre-built React web app | ~2 MB |
-| `Modelfile.agri-qwen` | Ollama model config | tiny |
-| `.env` | Configuration file | tiny |
-| `src/` | All Python backend code | ~500 KB |
-| `server.py` | FastAPI server | |
-| `app.py` | Main entry point | |
-| `requirements.txt` | Python dependencies list | |
-| `SETUP_AND_RUN.bat` | **The one-click installer** | |
+| `.env` | project folder | Your settings and keys (weather, market-price key, Pi sensor token) |
+| `outputs/scans.db`, `outputs/scan_images/`, `outputs/community_images/` | project folder | Farmers' accounts, scans, diary and village-board photos |
+| `models/` (about 2 GB) | project folder | The trained disease, pest, fruit-quality and phone models |
+| `data/` (about 24 GB) | project folder | Training photos (only needed to train again) |
+| `debug.keystore` | `C:\Users\<you>\.android\` | Signs the phone app. With a new key, phones must uninstall the old app before installing a new APK |
+| `.ssh\` | `C:\Users\<you>\.ssh\` | The key that logs in to the Raspberry Pi (it has no password login) |
+| Viva / presentation files | project folder (`*.pptx`, `*.docx`, `handover.md`) | Kept local: they contain team and college names |
 
-### What you can SKIP copying (saves time):
-| Folder | Why skip | Size |
-|---|---|---|
-| `.venv/` | Will be recreated automatically by the script | ~2+ GB |
-| `data/pest/` | Training data (not needed for running) | Large |
-| `data/disease/` | Training data (not needed for running) | Large |
-| `_installer_temp/` | Temporary files (auto-cleaned) | |
-| `__pycache__/` | Python cache (auto-recreated) | |
+The simplest safe backup is the whole project folder without the rebuildable folders:
 
-## On the New Laptop
+```powershell
+robocopy E:\AGROBOTAI F:\AGROBOTAI_backup /E /XD .venv node_modules build .dart_tool .gradle __pycache__
+```
 
-1. Copy the `AGROBOTAI` folder anywhere you want (e.g. `E:\AGROBOTAI`)
-2. **Double-click `SETUP_AND_RUN.bat`**
-3. Wait — it will automatically:
-   - ✅ Install Python 3.12 (if not installed)
-   - ✅ Install Node.js (if not installed)  
-   - ✅ Install Ollama (if not installed)
-   - ✅ Create Python virtual environment
-   - ✅ Install all Python packages (PyTorch, FastAPI, OpenCV, etc.)
-   - ✅ Download qwen2.5:7b base model (~4.4 GB)
-   - ✅ Create agri-qwen:7b agricultural AI model
-   - ✅ Launch the web application
-4. Browser opens automatically → **http://localhost:8000**
+## 2. After the reinstall
 
-## First Run Timing
-| Step | Time (approx.) |
-|---|---|
-| Python install | 1-2 min |
-| Node.js install | 1-2 min |
-| Ollama install | 1-2 min |
-| Python packages | 5-10 min |
-| LLM model download | 5-15 min (4.4 GB) |
-| **Total first run** | **~15-30 min** |
+1. Copy the project folder back (for example to `E:\AGROBOTAI`). Or clone it and copy the files from the table back in:
+   `git clone https://github.com/Achu226/agrobotai.git`
+2. Put `debug.keystore` back in `C:\Users\<you>\.android\` and `.ssh\` back in `C:\Users\<you>\.ssh\`.
+3. Double-click **`INSTALL_ALL.bat`** once (internet needed, about 10 GB, 20-60 minutes). It installs Python and the
+   GPU PyTorch, all packages, Ollama with `gemma3:4b`, Whisper and the offline voices, Node.js and the website, and
+   (optional) the Android/Flutter tools. Run `INSTALL_ALL.bat check` to see what is still missing.
+4. Every day after that: double-click **`START_AGROBOTAI.bat`** (server, AI models, website, and the app on a USB phone).
 
-## After First Setup
-Subsequent runs: just double-click `SETUP_AND_RUN.bat` — it detects everything is installed and **starts in under 10 seconds**.
+## 3. Check it works
 
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| "Python not found" after install | Close and reopen `SETUP_AND_RUN.bat` |
-| PyTorch install fails | Check internet connection, re-run the script |
-| Ollama won't start | Restart the laptop, then run the script again |
-| "Model files missing" warning | Make sure you copied `models/` folder |
-| Frontend blank page | Make sure `frontend/dist/` folder was copied |
-| Port 8000 in use | Close other apps using that port, or edit `app.py` to change the port |
+- Website: http://localhost:8000 (farmer page `#farm`, admin `#admin`, disease guide `#library`)
+- Health: http://localhost:8000/health shows the disease and pest models as ready
+- Phone app: same Wi-Fi as the laptop; it finds the server by itself
+- Market prices: run `scripts\set_market_key.ps1` once if the data.gov.in key was not in the restored `.env`
