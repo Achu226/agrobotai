@@ -732,3 +732,29 @@ def delete_post(post_id: int) -> list[str]:
             "SELECT image_path FROM community_posts WHERE (id = ? OR reply_to = ?) AND image_path IS NOT NULL", (post_id, post_id))]
         conn.execute("DELETE FROM community_posts WHERE id = ?", (post_id,))
     return paths
+
+
+# ---------------------------------------------------------------- admin analytics
+
+def analytics(since: str) -> dict:
+    """Scans per day, top conditions per village (detected by the model, failed scans left out) and expert
+    agreement per ISO week, all from scans received on or after `since` (YYYY-MM-DD)."""
+    migrate()
+    with connect() as conn:
+        per_day = [dict(r) for r in conn.execute(
+            "SELECT substr(received_at, 1, 10) AS date, COUNT(*) AS scans FROM scans WHERE received_at >= ? "
+            "GROUP BY 1 ORDER BY 1", (since,))]
+        top = [dict(r) for r in conn.execute(
+            """SELECT COALESCE(NULLIF(TRIM(u.location), ''), 'No village given') AS location, s.disease_label AS label,
+                      COUNT(*) AS count
+               FROM scans s JOIN users u ON u.id = s.user_id
+               WHERE s.received_at >= ? AND s.disease_state = 'disease_detected' AND s.inference_status != 'failed'
+               GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 30""", (since,))]
+        weekly = [dict(r) for r in conn.execute(
+            """SELECT strftime('%Y-W%W', substr(reviewed_at, 1, 10)) AS week, COUNT(*) AS reviewed,
+                      SUM(review_status = 'approved') AS approved
+               FROM scans WHERE review_status IN ('approved', 'rejected') AND reviewed_at >= ?
+               GROUP BY 1 ORDER BY 1""", (since,))]
+    for w in weekly:
+        w["agree_pct"] = round(100 * w["approved"] / w["reviewed"], 1)
+    return {"scans_per_day": per_day, "top_conditions": top, "expert_agreement": weekly}

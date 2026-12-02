@@ -259,6 +259,8 @@ _DISEASE_RULES = {
     # Powdery mildew: warm, dry, moderate humidity. Common in ordinary dry-season weather.
     "Powdery Mildew": lambda d: 20 <= d["avg_temp_c"] <= 30 and 50 <= d["avg_humidity"] <= 80 and d["total_precip_mm"] < 1,
 }
+# 7-day forecast view adds rice blast: 20-28 C with leaf wetness (long dew or rain) favours Magnaporthe oryzae.
+FORECAST_RULES = _DISEASE_RULES | {"Rice Blast": lambda d: 20 <= d["avg_temp_c"] <= 28 and _wet(d)}
 # Powdery mildew also needs inoculum and a susceptible crop stage, so weather alone never makes it urgent.
 _WEATHER_CAP = {"Powdery Mildew": 45}
 

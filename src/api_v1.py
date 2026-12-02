@@ -490,7 +490,8 @@ def season_report(
             detail="No diary entries or scans for this plot in this period.",
         )
     pdf = build_season_pdf(user, plot, entries, scans, since, until)
-    safe = "".join(c if c.isalnum() else "_" for c in plot)[:40]
+    # HTTP headers are Latin-1: a Tamil plot name ("ஆய்வு") crashed the download, so keep ASCII letters only
+    safe = "".join(c if c.isascii() and c.isalnum() else "_" for c in plot)[:40]
     return Response(
         pdf,
         media_type="application/pdf",
@@ -1567,7 +1568,9 @@ async def _photo(file: UploadFile):
 
 
 @router.post("/api/v1/read/bill")
-async def read_bill(file: UploadFile = File(...), user: dict = Depends(auth.current_user)):
+async def read_bill(
+    file: UploadFile = File(...), user: dict = Depends(auth.current_user)
+):
     """Shop bill photo -> draft diary entries (the farmer checks them before saving)."""
     from src import photo_reader
 
@@ -1577,11 +1580,17 @@ async def read_bill(file: UploadFile = File(...), user: dict = Depends(auth.curr
     try:
         return await asyncio.to_thread(photo_reader.read_bill, image)
     except farm_advisor.AdvisorUnavailable as exc:
-        raise HTTPException(status_code=503, detail=f"Bill reader unavailable: {exc}") from None
+        raise HTTPException(
+            status_code=503, detail=f"Bill reader unavailable: {exc}"
+        ) from None
 
 
 @router.post("/api/v1/read/pesticide")
-async def read_pesticide(file: UploadFile = File(...), scan_id: int | None = Form(None), user: dict = Depends(auth.current_user)):
+async def read_pesticide(
+    file: UploadFile = File(...),
+    scan_id: int | None = Form(None),
+    user: dict = Depends(auth.current_user),
+):
     """Pesticide label photo -> active ingredient, waiting period, banned-in-India check, fit with one of the farmer's scans."""
     from src import photo_reader
 
@@ -1592,7 +1601,9 @@ async def read_pesticide(file: UploadFile = File(...), scan_id: int | None = For
     try:
         return await asyncio.to_thread(photo_reader.read_pesticide, image, scan)
     except farm_advisor.AdvisorUnavailable as exc:
-        raise HTTPException(status_code=503, detail=f"Label reader unavailable: {exc}") from None
+        raise HTTPException(
+            status_code=503, detail=f"Label reader unavailable: {exc}"
+        ) from None
 
 
 @router.post("/api/v1/diary/from-text")
@@ -1603,36 +1614,59 @@ async def diary_from_text(body: DiaryTextIn, user: dict = Depends(auth.current_u
     try:
         return await asyncio.to_thread(photo_reader.diary_from_text, body.text.strip())
     except farm_advisor.AdvisorUnavailable as exc:
-        raise HTTPException(status_code=503, detail=f"Local AI unavailable: {exc}") from None
+        raise HTTPException(
+            status_code=503, detail=f"Local AI unavailable: {exc}"
+        ) from None
 
 
 @router.post("/api/v1/diary/from-speech")
-async def diary_from_speech(file: UploadFile = File(...), language: str = Form("auto", max_length=8),
-                            user: dict = Depends(auth.current_user)):
+async def diary_from_speech(
+    file: UploadFile = File(...),
+    language: str = Form("auto", max_length=8),
+    user: dict = Depends(auth.current_user),
+):
     """Spoken note (16-bit WAV) -> text (Whisper on the laptop) -> one draft diary entry (not saved)."""
     from src import photo_reader
 
     data = await file.read(6 * 1024 * 1024 + 1)
     if not data or len(data) > 6 * 1024 * 1024:
-        return _speech_error(speech.SpeechError(400 if not data else 413, "invalid_audio", "The recording is empty or too long."))
+        return _speech_error(
+            speech.SpeechError(
+                400 if not data else 413,
+                "invalid_audio",
+                "The recording is empty or too long.",
+            )
+        )
     try:
         audio = speech.decode_wav(data)
         async with _speech_lock:
-            heard = await asyncio.to_thread(speech.transcribe, audio, None if language == "auto" else languages.normalize(language))
+            heard = await asyncio.to_thread(
+                speech.transcribe,
+                audio,
+                None if language == "auto" else languages.normalize(language),
+            )
     except speech.SpeechError as exc:
         return _speech_error(exc)
     text = (heard.get("text") or "").strip()
     if len(text) < 3:
-        raise HTTPException(status_code=422, detail="Nothing was heard. Speak closer to the phone and try again.")
+        raise HTTPException(
+            status_code=422,
+            detail="Nothing was heard. Speak closer to the phone and try again.",
+        )
     try:
         return await asyncio.to_thread(photo_reader.diary_from_text, text)
     except farm_advisor.AdvisorUnavailable as exc:
-        raise HTTPException(status_code=503, detail=f"Local AI unavailable: {exc}") from None
+        raise HTTPException(
+            status_code=503, detail=f"Local AI unavailable: {exc}"
+        ) from None
 
 
 @router.post("/api/v1/produce-quality")
-async def produce_quality(file: UploadFile = File(...), language: str = Form("en", max_length=8),
-                          user: dict = Depends(auth.current_user)):
+async def produce_quality(
+    file: UploadFile = File(...),
+    language: str = Form("en", max_length=8),
+    user: dict = Depends(auth.current_user),
+):
     """Fruit / vegetable photo -> fresh, rotten or not produce (only when the model is sure)."""
     from src import extra_models
     from src.farm_guides import PRODUCE
@@ -1643,7 +1677,10 @@ async def produce_quality(file: UploadFile = File(...), language: str = Form("en
     async with _inference_lock:
         r = await asyncio.to_thread(extra_models.classify, "produce", image)
     if r is None:
-        raise HTTPException(status_code=503, detail="The fruit quality model is not installed on this server.")
+        raise HTTPException(
+            status_code=503,
+            detail="The fruit quality model is not installed on this server.",
+        )
     i = 1 if languages.normalize(language) == "ta" else 0
     return r | {"advice": PRODUCE[r["label"]][i] if r["label"] else None}
 
@@ -1759,8 +1796,16 @@ def price_alerts(user: dict) -> list[dict]:
     for crop, target in store.price_targets(user["id"]).items():
         latest = _price_trend(crop, user)["latest"]
         if latest and latest["rs_per_kg"] >= target:
-            out.append({"code": "price_target", "device": f"price-{crop}", "crop": crop, "value": latest["rs_per_kg"],
-                        "threshold": target, "source": latest["source"]})
+            out.append(
+                {
+                    "code": "price_target",
+                    "device": f"price-{crop}",
+                    "crop": crop,
+                    "value": latest["rs_per_kg"],
+                    "threshold": target,
+                    "source": latest["source"],
+                }
+            )
     return out
 
 
@@ -1796,6 +1841,7 @@ def sensor_history(
 
 # ---------------------------------------------------------------- harvest yield, prices, briefing, village board
 
+
 class PlotAreaIn(BaseModel):
     plot: str = Field(..., min_length=1, max_length=60)
     acres: float | None = Field(None, gt=0, le=10_000)  # null removes the size
@@ -1812,7 +1858,10 @@ def harvest_yield(user: dict = Depends(auth.current_user)):
     from src import farm_records
 
     areas = store.plot_areas(user["id"])
-    return {"rows": farm_records.yield_summary(store.list_diary(user["id"]), areas), "areas": areas}
+    return {
+        "rows": farm_records.yield_summary(store.list_diary(user["id"]), areas),
+        "areas": areas,
+    }
 
 
 @router.put("/api/v1/plots/area")
@@ -1827,13 +1876,26 @@ def _price_trend(crop: str, user: dict) -> dict:
 
     today_ = datetime.now().date()
     place = (user.get("location") or "").strip()
-    village = store.village_sales(place, crop, (today_ - timedelta(days=180)).isoformat()) if len(place) >= 2 else []
-    return farm_records.price_trend(crop, store.list_diary(user["id"]), village, mp.prices(crop, "Tamil Nadu"),
-                                    store.price_targets(user["id"]).get(crop), today_)
+    village = (
+        store.village_sales(place, crop, (today_ - timedelta(days=180)).isoformat())
+        if len(place) >= 2
+        else []
+    )
+    return farm_records.price_trend(
+        crop,
+        store.list_diary(user["id"]),
+        village,
+        mp.prices(crop, "Tamil Nadu"),
+        store.price_targets(user["id"]).get(crop),
+        today_,
+    )
 
 
 @router.get("/api/v1/prices/trend")
-def price_trend(crop: str = Query(..., min_length=2, max_length=60), user: dict = Depends(auth.current_user)):
+def price_trend(
+    crop: str = Query(..., min_length=2, max_length=60),
+    user: dict = Depends(auth.current_user),
+):
     """Rs per kg over time for one crop: the farmer's own sales, the village weekly average (2+ farmers), mandi today."""
     return _price_trend(crop.strip().title(), user)
 
@@ -1850,7 +1912,9 @@ def set_price_target(body: PriceTargetIn, user: dict = Depends(auth.current_user
 
 
 @router.get("/api/v1/briefing")
-def briefing(language: str = Query("ta", max_length=8), user: dict = Depends(auth.current_user)):
+def briefing(
+    language: str = Query("ta", max_length=8), user: dict = Depends(auth.current_user)
+):
     """Today's farm news as one short text (spray time, tasks, weather, village alerts, sell alerts) to read aloud
     with POST /api/v1/voice/speak."""
     from src import farm_records
@@ -1859,8 +1923,13 @@ def briefing(language: str = Query("ta", max_length=8), user: dict = Depends(aut
     lang = languages.normalize(language)
     data = today(user=user)
     text = farm_records.briefing_text(
-        data, data["alerts"], lang,
-        disease_name=lambda label, la: (TA.get(label) or (None,))[0] if la == "ta" else None)
+        data,
+        data["alerts"],
+        lang,
+        disease_name=lambda label, la: (
+            (TA.get(label) or (None,))[0] if la == "ta" else None
+        ),
+    )
     return {"language": lang, "text": text}
 
 
@@ -1870,7 +1939,10 @@ COMMUNITY_IMAGES_DIR = config.OUTPUTS_DIR / "community_images"
 def _my_village(user: dict) -> str:
     place = (user.get("location") or "").strip()
     if len(place) < 2:
-        raise HTTPException(status_code=409, detail="Set your village or town in your profile to use the village board.")
+        raise HTTPException(
+            status_code=409,
+            detail="Set your village or town in your profile to use the village board.",
+        )
     return place
 
 
@@ -1894,9 +1966,15 @@ async def community_post(
         raise HTTPException(status_code=422, detail="Write a message.")
     if reply_to is not None:
         parent = store.get_post(reply_to)
-        if (not parent or parent["hidden"] or parent["reply_to"] is not None
-                or parent["location"].casefold() != place.casefold()):
-            raise HTTPException(status_code=404, detail="That post is not on your village board.")
+        if (
+            not parent
+            or parent["hidden"]
+            or parent["reply_to"] is not None
+            or parent["location"].casefold() != place.casefold()
+        ):
+            raise HTTPException(
+                status_code=404, detail="That post is not on your village board."
+            )
     image_path = None
     if file is not None and file.filename:
         try:
@@ -1908,13 +1986,21 @@ async def community_post(
         img = Image.fromarray(image)
         img.thumbnail((1280, 1280))
         await asyncio.to_thread(img.save, image_path, "JPEG", quality=85)
-    return {"post": store.add_post(user["id"], place, text.strip(), image_path, reply_to)}
+    return {
+        "post": store.add_post(user["id"], place, text.strip(), image_path, reply_to)
+    }
 
 
 def _visible_post(post_id: int, user: dict) -> dict:
     post = store.get_post(post_id)
-    if not post or (user["role"] != "admin" and (
-            post["hidden"] or post["location"].casefold() != (user.get("location") or "").strip().casefold())):
+    if not post or (
+        user["role"] != "admin"
+        and (
+            post["hidden"]
+            or post["location"].casefold()
+            != (user.get("location") or "").strip().casefold()
+        )
+    ):
         raise HTTPException(status_code=404, detail="Post not found.")
     return post
 
@@ -1923,7 +2009,11 @@ def _visible_post(post_id: int, user: dict) -> dict:
 def community_photo(post_id: int, user: dict = Depends(auth.current_user)):
     path = _visible_post(post_id, user).get("image_path")
     root = str(COMMUNITY_IMAGES_DIR.resolve())
-    if not path or not os.path.isfile(path) or os.path.commonpath([os.path.abspath(path), root]) != root:
+    if (
+        not path
+        or not os.path.isfile(path)
+        or os.path.commonpath([os.path.abspath(path), root]) != root
+    ):
         raise HTTPException(status_code=404, detail="This post has no photo.")
     return FileResponse(path, media_type="image/jpeg")
 
@@ -1933,7 +2023,9 @@ def community_delete(post_id: int, user: dict = Depends(auth.current_user)):
     """The author (or an admin) deletes a post; its replies go with it."""
     post = _visible_post(post_id, user)
     if post["user_id"] != user["id"] and user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="You can only delete your own posts.")
+        raise HTTPException(
+            status_code=403, detail="You can only delete your own posts."
+        )
     for path in store.delete_post(post_id):
         if os.path.isfile(path):
             os.remove(path)
@@ -1951,7 +2043,59 @@ def admin_community(user: dict = Depends(auth.require_admin)):
 
 
 @router.post("/api/v1/admin/community/{post_id}/hide")
-def admin_hide_post(post_id: int, body: HideIn, user: dict = Depends(auth.require_admin)):
+def admin_hide_post(
+    post_id: int, body: HideIn, user: dict = Depends(auth.require_admin)
+):
     if not store.set_post_hidden(post_id, body.hidden):
         raise HTTPException(status_code=404, detail="Post not found.")
     return {"id": post_id, "hidden": body.hidden}
+
+
+# ---------------------------------------------------------------- 7-day disease risk, admin analytics
+
+
+@router.get("/api/v1/disease-risk/forecast")
+def disease_risk_forecast(
+    location: str = Query("", max_length=80), user: dict = Depends(auth.current_user)
+):
+    """For each of the next 7 days: which common diseases the forecast weather favours at the farmer's village.
+    Favourable weather is not a diagnosis: it says when to look at the crop more often."""
+    from src.weather_forecast import FORECAST_RULES, WeatherService
+
+    place = location.strip() or (user.get("location") or "").strip()
+    if len(place) < 2:
+        return {
+            "ok": False,
+            "code": "no_location",
+            "error": "Set your village or town in your profile, or type a place.",
+        }
+    data = WeatherService().get_weather_data(location=place)
+    if not data.get("ok"):
+        return {
+            "ok": False,
+            "code": data.get("code", "weather_unavailable"),
+            "error": data.get("error", "Weather unavailable"),
+        }
+    days = [
+        {
+            "date": d.get("date"),
+            "avg_temp_c": d.get("avg_temp_c"),
+            "avg_humidity": d.get("avg_humidity"),
+            "precip_mm": d.get("total_precip_mm"),
+            "favourable": [name for name, rule in FORECAST_RULES.items() if rule(d)],
+        }
+        for d in (data.get("forecast") or [])[:7]
+    ]
+    return {"ok": True, "location": data.get("location") or place, "days": days}
+
+
+@router.get("/api/v1/admin/analytics")
+def admin_analytics(
+    days: int = Query(30, ge=7, le=365), user: dict = Depends(auth.require_admin)
+):
+    """Scans per day, top confirmed-or-detected conditions per village, and expert agreement per week."""
+    since = (datetime.now().date() - timedelta(days=days - 1)).isoformat()
+    out = store.analytics(since)
+    for t in out["top_conditions"]:
+        t["display_name"] = config.DISEASE_DISPLAY_NAMES.get(t["label"], t["label"])
+    return out | {"days": days, "since": since}

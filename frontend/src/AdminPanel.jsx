@@ -251,6 +251,79 @@ function AccuracySection({ acc, th, td }) {
   );
 }
 
+// Scans per day, most common conditions per village and expert agreement per week (plain CSS bars, no chart library)
+function AnalyticsSection({ api, th, td }) {
+  const [days, setDays] = useState(30);
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setD(null);
+    api(`/api/v1/admin/analytics?days=${days}`).then((b) => { if (live) { setD(b); setErr(null); } }, (e) => { if (live) setErr(e.message); });
+    return () => { live = false; };
+  }, [api, days]);
+  const perDay = d?.scans_per_day || [];
+  const maxDay = Math.max(1, ...perDay.map((x) => x.scans));
+  const top = d?.top_conditions || [];
+  const maxTop = Math.max(1, ...top.map((x) => x.count));
+  const weeks = d?.expert_agreement || [];
+  const barBox = { background: '#e2e8f0', borderRadius: 5, height: 10, minWidth: 80 };
+  return (
+    <div className="card-section" style={{ overflowX: 'auto' }}>
+      <div className="section-title" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <span><BarChart3 size={18} /> Analytics</span>
+        <label style={{ fontSize: 14, fontWeight: 400 }}>Period{' '}
+          <select value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ padding: 4 }}>
+            {[7, 30, 90].map((n) => <option key={n} value={n}>Last {n} days</option>)}
+          </select>
+        </label>
+      </div>
+      {err && <p style={{ color: '#b91c1c' }}>{err}</p>}
+      {!d && !err && <p style={{ color: '#64748b' }}>Loading…</p>}
+      {d && (
+        <>
+          <b>Scans per day</b>
+          {perDay.length === 0 ? <p style={{ color: '#64748b', margin: '4px 0 14px' }}>No scans in this period.</p> : (
+            <div role="img" aria-label="Bar chart of scans per day" style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 130, margin: '8px 0 14px', overflowX: 'auto' }}>
+              {perDay.map((x) => (
+                <div key={x.date} title={`${x.date}: ${x.scans} scans`} style={{ flex: '1 0 14px', maxWidth: 40, textAlign: 'center', fontSize: 10, color: '#475569' }}>
+                  {x.scans}
+                  <div style={{ background: '#16a34a', borderRadius: '4px 4px 0 0', height: `${Math.max(3, (x.scans / maxDay) * 90)}px` }} />
+                  <div>{x.date.slice(5)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <b>Most common conditions by village</b>
+          {top.length === 0 ? <p style={{ color: '#64748b', margin: '4px 0 14px' }}>No confirmed disease or pest in this period.</p> : (
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}>
+              <thead><tr>{['Village', 'Condition', 'Scans', ''].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+              <tbody>{top.map((x) => (
+                <tr key={`${x.location}|${x.label}`}>
+                  <td style={td}>{x.location || '—'}</td><td style={td}>{x.display_name || x.label}</td><td style={td}>{x.count}</td>
+                  <td style={{ ...td, width: '35%' }}><div style={barBox}><div style={{ background: '#f59e0b', height: 10, borderRadius: 5, width: `${(x.count / maxTop) * 100}%` }} /></div></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
+          <b>Expert agreement per week</b>
+          {weeks.length === 0 ? <p style={{ color: '#64748b', margin: '4px 0 0' }}>No reviewed scans in this period.</p> : (
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead><tr>{['Week', 'Reviewed', 'Expert agreed', 'Agreement', ''].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+              <tbody>{weeks.map((x) => (
+                <tr key={x.week}>
+                  <td style={td}>{x.week}</td><td style={td}>{x.reviewed}</td><td style={td}>{x.approved}</td><td style={td}><b>{x.agree_pct}%</b></td>
+                  <td style={{ ...td, width: '35%' }}><div style={barBox}><div style={{ background: x.agree_pct >= 90 ? '#047857' : x.agree_pct >= 70 ? '#b45309' : '#b91c1c', height: 10, borderRadius: 5, width: `${Math.min(100, x.agree_pct)}%` }} /></div></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 // All village-board posts (every village, hidden ones too); hide keeps the post but removes it from farmers' view
 function CommunityModeration({ api, th, td }) {
   const [posts, setPosts] = useState(null);
@@ -478,6 +551,8 @@ export default function AdminPanel({ apiBase }) {
         onAnswer={async (id, decision, comment, label) => { await api(`/api/v1/scans/${id}/review`, { method: 'POST', body: JSON.stringify({ decision, comment, correct_label: label }) }); await load(); }} />
 
       <AccuracySection acc={data?.accuracy} th={th} td={td} />
+
+      <AnalyticsSection api={api} th={th} td={td} />
 
       <OutbreakSection sources={[['Laptop', data?.outbreaks], ['Raspberry Pi', data?.pi?.ok ? data.pi.outbreaks : null]]} th={th} td={td} onExport={exportOutbreaks} />
 

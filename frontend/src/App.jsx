@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, Component } from 'react';
 import AdminPanel from './AdminPanel';
 import FarmerPanel from './FarmerPanel';
 import LibraryPage from './LibraryPage';
+import { LangSwitch, t, useLang } from './i18n';
 import {
   Leaf,
   Bug,
@@ -236,6 +237,7 @@ const detectTextLanguage = (text, fallbackLang = 'ta') => {
 };
 
 function AppContent() {
+  useLang(); // re-render the page when the Tamil / English switch is used
   const [crops, setCrops] = useState([]);
   const [selectedCrop, setSelectedCrop] = useState('Auto-Detect Plant Species');
   const [criVariant, setCriVariant] = useState('CRI1');
@@ -434,7 +436,7 @@ function AppContent() {
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.detail || 'Analysis request failed.');
+        throw new Error(errData.detail || t('Analysis request failed.'));
       }
 
       const data = await res.json();
@@ -832,41 +834,42 @@ function AppContent() {
       {/* Top Header */}
       <div className="agri-header-card">
         <h1 className="agri-app-title">
-          🌱 HORTICBOTAI: Precision Crop Intelligence & Diagnostic Platform
+          🌱 HORTICBOTAI: {t('Precision Crop Intelligence & Diagnostic Platform')}
         </h1>
         <p className="agri-app-subtitle">
-          Next-Gen Cyber-Physical Agriculture Suite. Instant multi-spectral pigment analysis, CNN pest & disease isolation, semantic lesion segmentation, dynamic precision spray calculators, microclimate epidemiology radar, and multilingual farmer advisory.
+          {t('Take a photo of a leaf, find the disease or pest, and get advice in your language.')}
         </p>
         <div className="badge-bar">
+          <LangSwitch />
           <div className="agri-badge"><ShieldCheck size={16} /> Foliage Guard: <b>Active</b></div>
           <div className="agri-badge"><Sparkles size={16} /> Deep Learning: <b>Dual Neural Classifiers</b></div>
           <div className="agri-badge"><FlaskConical size={16} /> Spectral Indices: <b>ExG & CRI Proxies</b></div>
           <div className="agri-badge"><Target size={16} /> Severity Engine: <b>HSV/LAB Segmentation</b></div>
           <div className="agri-badge"><CloudSun size={16} /> Weather Radar: <b>Epidemiology AI</b></div>
-          <a className="agri-badge" href="#farm" style={{ textDecoration: 'none' }}><Sparkles size={16} /> <b>My farm: spray, prices, fertilizer, profit</b></a>
-          <a className="agri-badge" href="#library" style={{ textDecoration: 'none' }}><b>📚 Disease guide & posters</b></a>
-          <a className="agri-badge" href="#admin" style={{ textDecoration: 'none' }}><ShieldCheck size={16} /> <b>Administrator</b></a>
+          <a className="agri-badge" href="#farm" style={{ textDecoration: 'none' }}><Sparkles size={16} /> <b>{t('My farm: spray, prices, fertilizer, profit')}</b></a>
+          <a className="agri-badge" href="#library" style={{ textDecoration: 'none' }}><b>{t('📚 Disease guide & posters')}</b></a>
+          <a className="agri-badge" href="#admin" style={{ textDecoration: 'none' }}><ShieldCheck size={16} /> <b>{t('Administrator')}</b></a>
         </div>
       </div>
 
       {/* Control Panel: API Key & Spectral Variant Settings */}
       <div className="card-section">
         <div className="section-title">
-          <Sliders size={20} color="#059669" /> System Control & Voice AI Settings
+          <Sliders size={20} color="#059669" /> {t('System Control & Voice AI Settings')}
         </div>
         <div className="grid-2">
           <div>
             <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.4rem', color: '#475569' }}>
-              🔑 Advisory API Key (Groq / OpenAI / NVIDIA NIM)
+              {t('🔑 Advisory API Key (Groq / OpenAI / NVIDIA NIM)')}
             </label>
             <input
               type="password"
-              placeholder="Enter API key for live LLM Advisory (Optional)..."
+              placeholder={t('Enter API key for live LLM Advisory (Optional)...')}
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
             />
             <span style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-              {apiKey ? "✨ Live Cloud LLM Advisory Active" : "⚡ Offline Local LLM (agri-qwen:7b) Active"}
+              {apiKey ? t('✨ Live Cloud LLM Advisory Active') : t('⚡ Offline Local LLM (agri-qwen:7b) Active')}
             </span>
           </div>
           <div>
@@ -886,7 +889,7 @@ function AppContent() {
         <div className="grid-2" style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.4rem', color: '#475569' }}>
-              🎙️ ElevenLabs Voice Key (Optional)
+              {t('🎙️ ElevenLabs Voice Key (Optional)')}
             </label>
             <input
               type="password"
@@ -900,7 +903,7 @@ function AppContent() {
           </div>
           <div>
             <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.4rem', color: '#475569' }}>
-              🗣️ AI Agronomist Voice Persona
+              {t('🗣️ AI Agronomist Voice Persona')}
             </label>
             <select value={elevenLabsVoice} onChange={(e) => setElevenLabsVoice(e.target.value)}>
               <option value="21m00Tcm4TlvDq8ikWAM">Rachel — Warm & Empathetic Advisor (Default)</option>
@@ -920,7 +923,7 @@ function AppContent() {
         {/* Step 1: Crop Selection */}
         <div className="card-section" style={{ marginBottom: 0 }}>
           <div className="section-title">
-            <Leaf size={20} color="#059669" /> Step 1: Select Target Crop
+            <Leaf size={20} color="#059669" /> {t('Step 1: Select Target Crop')}
           </div>
           <select
             value={selectedCrop}
@@ -935,7 +938,7 @@ function AppContent() {
           </select>
           <div style={{ marginTop: '1.2rem', background: '#f0fdf4', padding: '1rem', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
             <p style={{ fontSize: '0.88rem', color: '#166534' }}>
-              Selected Crop: <b>{CROP_ICONS[selectedCrop] || '🌱'} {selectedCrop}</b>
+              {t('Selected Crop:')} <b>{CROP_ICONS[selectedCrop] || '🌱'} {selectedCrop}</b>
             </p>
             <p style={{ fontSize: '0.8rem', color: '#15803d', marginTop: '0.3rem' }}>
               Target neural network weights & customized agronomic diagnostic thresholds are loaded for {selectedCrop}.
@@ -946,7 +949,7 @@ function AppContent() {
         {/* Step 2: Image Acquisition */}
         <div className="card-section" style={{ marginBottom: 0 }}>
           <div className="section-title">
-            <Camera size={20} color="#059669" /> Step 2: Acquire Leaf Photo
+            <Camera size={20} color="#059669" /> {t('Step 2: Acquire Leaf Photo')}
           </div>
 
           {!cameraActive ? (
@@ -958,8 +961,8 @@ function AppContent() {
                 onDrop={handleDrop}
               >
                 <Upload size={36} color="#059669" style={{ margin: '0 auto 0.5rem auto' }} />
-                <p style={{ fontWeight: '700', color: '#0f172a' }}>Click or Drag & Drop Leaf Image</p>
-                <p style={{ fontSize: '0.82rem', color: '#64748b' }}>Supports JPG, PNG, WEBP, BMP, TIFF</p>
+                <p style={{ fontWeight: '700', color: '#0f172a' }}>{t('Click or Drag & Drop Leaf Image')}</p>
+                <p style={{ fontSize: '0.82rem', color: '#64748b' }}>{t('Supports JPG, PNG, WEBP, BMP, TIFF')}</p>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -972,15 +975,15 @@ function AppContent() {
                 onClick={startCamera}
                 style={{ marginTop: '0.75rem', width: '100%', background: '#e2e8f0', color: '#1e293b', border: 'none', padding: '0.6rem', borderRadius: '10px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
               >
-                <Camera size={16} /> Use Live Web Camera
+                <Camera size={16} /> {t('Use Live Web Camera')}
               </button>
             </div>
           ) : (
             <div style={{ textAlign: 'center' }}>
               <video ref={videoRef} autoPlay playsInline style={{ width: '100%', borderRadius: '12px', height: '200px', objectFit: 'cover' }} />
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <button onClick={capturePhoto} className="btn-primary" style={{ flex: 1, padding: '0.6rem' }}>📸 Snap Photo</button>
-                <button onClick={stopCamera} style={{ padding: '0.6rem 1rem', background: '#cbd5e1', border: 'none', borderRadius: '10px', fontWeight: '600', cursor: 'pointer' }}>Cancel</button>
+                <button onClick={capturePhoto} className="btn-primary" style={{ flex: 1, padding: '0.6rem' }}>{t('📸 Snap Photo')}</button>
+                <button onClick={stopCamera} style={{ padding: '0.6rem 1rem', background: '#cbd5e1', border: 'none', borderRadius: '10px', fontWeight: '600', cursor: 'pointer' }}>{t('Cancel')}</button>
               </div>
             </div>
           )}
@@ -993,7 +996,7 @@ function AppContent() {
         <div className="card-section" style={{ textAlign: 'center' }}>
           <img
             src={imagePreview}
-            alt="Leaf preview"
+            alt={t('Leaf preview')}
             style={{ maxHeight: '280px', borderRadius: '16px', border: '2px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.06)' }}
           />
           <div style={{ marginTop: '1.2rem', maxWidth: '420px', margin: '1.2rem auto 0 auto' }}>
@@ -1003,7 +1006,7 @@ function AppContent() {
               className="btn-primary"
             >
               {loading ? <RefreshCw className="animate-spin" size={20} /> : <Sparkles size={20} />}
-              {loading ? 'Executing AI & Spectral Analytics...' : '🚀 RUN FULL DIAGNOSIS'}
+              {loading ? t('Executing AI & Spectral Analytics...') : t('🚀 RUN FULL DIAGNOSIS')}
             </button>
           </div>
         </div>
@@ -1014,7 +1017,7 @@ function AppContent() {
         <div style={{ background: '#fee2e2', border: '1px solid #fca5a5', color: '#991b1b', padding: '1rem 1.5rem', borderRadius: '16px', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
           <AlertTriangle size={24} />
           <div>
-            <b>Diagnosis Error:</b> {error}
+            <b>{t('Diagnosis Error:')}</b> {error}
           </div>
         </div>
       )}
@@ -1027,9 +1030,9 @@ function AppContent() {
           {!result.is_valid_plant ? (
             <div style={{ background: '#fef2f2', border: '2px solid #f87171', color: '#991b1b', padding: '1.5rem', borderRadius: '20px', marginBottom: '2rem', textAlign: 'center' }}>
               <AlertTriangle size={36} style={{ margin: '0 auto 0.5rem auto' }} />
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: '800' }}>Invalid Image Detected</h2>
-              <p>{result.validation_error || 'The image uploaded does not appear to be a valid plant leaf.'}</p>
-              <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#7f1d1d' }}>Please upload a clear, close-up photograph of a plant leaf.</p>
+              <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: '800' }}>{t('Invalid Image Detected')}</h2>
+              <p>{result.validation_error || t('The image uploaded does not appear to be a valid plant leaf.')}</p>
+              <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#7f1d1d' }}>{t('Please upload a clear, close-up photograph of a plant leaf.')}</p>
             </div>
           ) : (
             <div>
@@ -1037,17 +1040,17 @@ function AppContent() {
               {result.crop_classification?.ok && (result.crop_classification.predicted_crop ? (
                 <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', padding: '1.1rem 1.4rem', borderRadius: '18px', marginBottom: '1.5rem', boxShadow: '0 4px 15px rgba(4,120,87,0.06)' }}>
                   <h3 style={{ fontSize: '1.4rem', fontWeight: '800', color: '#064e3b', margin: '0.2rem 0' }}>
-                    {CROP_ICONS[result.crop_classification.predicted_crop] || '🌱'} Plant: <b>{result.crop_classification.predicted_crop}</b>
+                    {CROP_ICONS[result.crop_classification.predicted_crop] || '🌱'} {t('Plant: ')}<b>{result.crop_classification.predicted_crop}</b>
                   </h3>
                   <span style={{ fontSize: '0.88rem', color: '#047857' }}>
-                    Model confidence for this plant: <b>{result.crop_classification.confidence}%</b>
+                    {t('Model confidence for this plant:')} <b>{result.crop_classification.confidence}%</b>
                   </span>
                 </div>
               ) : (
                 <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', padding: '1.1rem 1.4rem', borderRadius: '18px', marginBottom: '1.5rem', color: '#78350f' }}>
-                  <h3 style={{ fontSize: '1.2rem', fontWeight: '800', margin: '0.2rem 0' }}>🌱 Plant not recognised</h3>
+                  <h3 style={{ fontSize: '1.2rem', fontWeight: '800', margin: '0.2rem 0' }}>{t('🌱 Plant not recognised')}</h3>
                   <span style={{ fontSize: '0.9rem' }}>
-                    The model is not sure which plant this is, or it is not one of the supported crops. Choose the crop above and scan again.
+                    {t('The model is not sure which plant this is, or it is not one of the supported crops. Choose the crop above and scan again.')}
                   </span>
                 </div>
               ))}
@@ -1055,7 +1058,7 @@ function AppContent() {
               {/* Overall Health Score Card */}
               <div className="health-score-card">
                 <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1rem', fontWeight: '800', color: '#166534', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  Overall Plant Health Index ({CROP_ICONS[result.crop] || '🌱'} {result.crop})
+                  {t('Overall Plant Health Index')} ({CROP_ICONS[result.crop] || '🌱'} {result.crop})
                 </div>
                 <div className="health-score-num">
                   {result.overall?.overall_score != null ? Math.round(result.overall.overall_score) : 'N/A'}
@@ -1065,13 +1068,13 @@ function AppContent() {
                   {result.overall?.overall_status || 'UNAVAILABLE'}
                 </div>
                 <div style={{ color: '#4b5563', fontSize: '0.92rem', marginTop: '0.6rem' }}>
-                  Diagnostic Confidence: <b>{result.overall?.assessment_confidence || 'N/A'}</b>
+                  {t('Diagnostic Confidence:')} <b>{result.overall?.assessment_confidence || 'N/A'}</b>
                 </div>
               </div>
 
               {/* 6 Core Diagnostic Modules Breakdown */}
               <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.4rem', fontWeight: '800', marginBottom: '1rem', color: '#0f172a' }}>
-                📊 Multi-Spectral & AI Diagnostic Modules
+                {t('📊 Multi-Spectral & AI Diagnostic Modules')}
               </h2>
 
               <div className="grid-6" style={{ marginBottom: '2rem' }}>
@@ -1080,16 +1083,16 @@ function AppContent() {
                 <div className={`diag-card ${result.pest?.is_healthy_class || result.pest?.identified === 'No Pest' || !result.pest?.pest_detected ? 'healthy' : 'alert'}`}>
                   <div>
                     <div className="diag-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span>🐛 Insect Pest</span>
+                      <span>🐛 {t('Insect Pest')}</span>
                       {result.pest?.pest_detected ? (
-                        <span className="pill-bad">INFESTATION</span>
+                        <span className="pill-bad">{t('INFESTATION')}</span>
                       ) : (result.pest?.display_name?.includes('Verification') || result.pest?.rejection_reason?.includes('Verification')) ? (
-                        <span className="pill-warn">VERIFICATION REQ.</span>
+                        <span className="pill-warn">{t('VERIFICATION REQ.')}</span>
                       ) : (
-                        <span className="pill-ok">CLEAN FOLIAGE</span>
+                        <span className="pill-ok">{t('CLEAN FOLIAGE')}</span>
                       )}
                     </div>
-                    <div className="metric-row"><span className="metric-label">Identified:</span> <span className="metric-val">{result.pest?.display_name || 'No Visible Pest'}</span></div>
+                    <div className="metric-row"><span className="metric-label">{t('Identified:')}</span> <span className="metric-val">{result.pest?.display_name || 'No Visible Pest'}</span></div>
                     <div className="metric-row">
                       <span className="metric-label">Model Top-1:</span>
                       <span className="metric-val" style={{ fontSize: '0.85rem' }}>
@@ -1141,8 +1144,8 @@ function AppContent() {
                 {/* 2. Disease Card */}
                 <div className={`diag-card ${result.disease?.identified === 'Healthy' ? 'healthy' : 'alert'}`}>
                   <div>
-                    <div className="diag-title">🍃 Foliar Disease</div>
-                    <div className="metric-row"><span className="metric-label">Identified:</span> <span className="metric-val">{result.disease?.display_name || 'Healthy'}</span></div>
+                    <div className="diag-title">🍃 {t('Foliar Disease')}</div>
+                    <div className="metric-row"><span className="metric-label">{t('Identified:')}</span> <span className="metric-val">{result.disease?.display_name || 'Healthy'}</span></div>
                     <div className="metric-row"><span className="metric-label">Confidence:</span> <span className="metric-val">{result.disease?.confidence ? `${result.disease.confidence.toFixed(1)}%` : 'N/A'}</span></div>
                     <div className="progress-bar">
                       <div className="progress-fill" style={{ width: `${Math.min(Math.max(result.disease?.confidence || 0, 5), 100)}%`, backgroundColor: result.disease?.identified === 'Healthy' ? '#10b981' : '#ef4444' }} />
@@ -1158,8 +1161,8 @@ function AppContent() {
                 {/* 3. Disease Severity & Lesion Segmentation Card (NEW FEATURE 1) */}
                 <div className="diag-card severity">
                   <div>
-                    <div className="diag-title">🎯 Lesion Severity</div>
-                    <div className="metric-row"><span className="metric-label">Affected Area:</span> <span className="metric-val" style={{ color: '#b45309' }}>{result.severity?.affected_percentage != null ? `${result.severity.affected_percentage}%` : '0.0%'}</span></div>
+                    <div className="diag-title">🎯 {t('Lesion Severity')}</div>
+                    <div className="metric-row"><span className="metric-label">{t('Affected Area:')}</span> <span className="metric-val" style={{ color: '#b45309' }}>{result.severity?.affected_percentage != null ? `${result.severity.affected_percentage}%` : '0.0%'}</span></div>
                     <div className="metric-row"><span className="metric-label">Healthy Area:</span> <span className="metric-val">{result.severity?.healthy_percentage != null ? `${result.severity.healthy_percentage}%` : '100%'}</span></div>
                     <div className="progress-bar">
                       <div className="progress-fill" style={{ width: `${Math.min(Math.max(result.severity?.affected_percentage || 0, 5), 100)}%`, backgroundColor: '#f59e0b' }} />
@@ -1175,7 +1178,7 @@ function AppContent() {
                 {/* 4. Plant Nutrient Deficiency Card (NEW FEATURE 2) */}
                 <div className="diag-card nutrient">
                   <div>
-                    <div className="diag-title">🧪 Nutrient Status</div>
+                    <div className="diag-title">🧪 {t('Nutrient Status')}</div>
                     <div className="metric-row"><span className="metric-label">Primary:</span> <span className="metric-val" style={{ color: '#7e22ce' }}>{result.nutrients?.primary_deficiency || 'Optimal (NPK)'}</span></div>
                     <div className="metric-row"><span className="metric-label">Deficiency:</span> <span className="metric-val">{result.nutrients?.has_deficiency ? 'Detected' : 'None'}</span></div>
                     <div className="progress-bar">
@@ -1192,7 +1195,7 @@ function AppContent() {
                 {/* 5. NDRE Chlorophyll Card */}
                 <div className={`diag-card ${(result.ndre?.score || 0) >= 70 ? 'healthy' : 'alert'}`}>
                   <div>
-                    <div className="diag-title">🌿 ExG Chlorophyll</div>
+                    <div className="diag-title">🌿 {t('ExG Chlorophyll')}</div>
                     <div className="metric-row"><span className="metric-label">Index Proxy:</span> <span className="metric-val">{result.ndre?.value != null ? result.ndre.value.toFixed(3) : 'N/A'}</span></div>
                     <div className="metric-row"><span className="metric-label">Spectral Score:</span> <span className="metric-val">{result.ndre?.score != null ? Math.round(result.ndre.score) : 0}/100</span></div>
                     <div className="progress-bar">
@@ -1209,7 +1212,7 @@ function AppContent() {
                 {/* 6. CRI Carotenoid Card */}
                 <div className={`diag-card ${(result.cri?.score || 0) >= 70 ? 'healthy' : 'alert'}`}>
                   <div>
-                    <div className="diag-title">🥕 Carotenoid Stress</div>
+                    <div className="diag-title">🥕 {t('Carotenoid Stress')}</div>
                     <div className="metric-row"><span className="metric-label">Index Proxy:</span> <span className="metric-val">{result.cri?.value != null ? result.cri.value.toFixed(3) : 'N/A'}</span></div>
                     <div className="metric-row"><span className="metric-label">Stress Score:</span> <span className="metric-val">{result.cri?.score != null ? Math.round(result.cri.score) : 0}/100</span></div>
                     <div className="progress-bar">
@@ -1228,13 +1231,13 @@ function AppContent() {
               {/* Spectral & Lesion Heatmaps Display Section (NEW FEATURE 1 OVERLAY MAP INCLUDED) */}
               <div className="card-section">
                 <div className="section-title">
-                  <Eye size={20} color="#059669" /> Multi-Spectral & Semantic Lesion Heatmaps
+                  <Eye size={20} color="#059669" /> {t('Lesion Heatmaps')}
                 </div>
                 <div className="grid-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
 
                   {/* Original Image */}
                   <div style={{ textAlign: 'center' }}>
-                    <p style={{ fontWeight: '700', fontSize: '0.9rem', marginBottom: '0.4rem', color: '#334155' }}>📸 Original Leaf Frame</p>
+                    <p style={{ fontWeight: '700', fontSize: '0.9rem', marginBottom: '0.4rem', color: '#334155' }}>📸 {t('Original Leaf Frame')}</p>
                     <img src={imagePreview} alt="Original Leaf" style={{ width: '100%', height: '220px', objectFit: 'cover', borderRadius: '14px', border: '1px solid #cbd5e1' }} />
                   </div>
 
@@ -1281,7 +1284,7 @@ function AppContent() {
               {/* NEW FEATURE 3: Interactive Precision Dosage & Spray Calculator */}
               <div className="card-section">
                 <div className="section-title">
-                  <Calculator size={20} color="#059669" /> Precision Dosage & Tank Sprayer Calculator
+                  <Calculator size={20} color="#059669" /> {t('Dosage & Tank Sprayer Calculator')}
                 </div>
                 <p style={{ fontSize: '0.9rem', color: '#64748b', marginBottom: '1.2rem' }}>
                   Dynamically compute active chemical dilution, knapsack tank fills, product requirements, and organic alternatives based on your farm acreage.
@@ -1442,7 +1445,7 @@ function AppContent() {
               {/* NEW FEATURE 4: Microclimate Weather & Disease Outbreak Risk Radar */}
               <div className="card-section">
                 <div className="section-title">
-                  <CloudSun size={20} color="#059669" /> Microclimate Weather & Disease Outbreak Risk Radar
+                  <CloudSun size={20} color="#059669" /> {t('Weather & Disease Outbreak Risk')}
                 </div>
 
                 <div className="weather-container">
@@ -1563,24 +1566,24 @@ function AppContent() {
               {/* AI Farmer Advisory Console (5 Tabs) */}
               <div className="card-section">
                 <div className="section-title">
-                  <Sparkles size={20} color="#059669" /> Agronomic Advisory Console
+                  <Sparkles size={20} color="#059669" /> {t('Advice for the farmer')}
                 </div>
 
                 <div className="tabs-container">
                   <button className={`tab-btn ${activeTab === 'emergency' ? 'active' : ''}`} onClick={() => setActiveTab('emergency')}>
-                    🚨 Emergency Actions
+                    {t('🚨 Emergency Actions')}
                   </button>
                   <button className={`tab-btn ${activeTab === 'timeline' ? 'active' : ''}`} onClick={() => setActiveTab('timeline')}>
-                    🗓️ 24h-7d Schedule
+                    {t('🗓️ 24h-7d Schedule')}
                   </button>
                   <button className={`tab-btn ${activeTab === 'control' ? 'active' : ''}`} onClick={() => setActiveTab('control')}>
-                    🛡️ Pest & Disease Control
+                    {t('🛡️ Pest & Disease Control')}
                   </button>
                   <button className={`tab-btn ${activeTab === 'nutrition' ? 'active' : ''}`} onClick={() => setActiveTab('nutrition')}>
-                    💧 Water & Soil Nutrition
+                    {t('💧 Water & Soil Nutrition')}
                   </button>
                   <button className={`tab-btn ${activeTab === 'notes' ? 'active' : ''}`} onClick={() => setActiveTab('notes')}>
-                    🔍 Risk & Field Notes
+                    {t('🔍 Risk & Field Notes')}
                   </button>
                 </div>
 
@@ -1744,7 +1747,7 @@ function AppContent() {
               <div className="card-section">
                 <div className="section-title" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <MessageSquare size={20} color="#059669" /> Multilingual AI Agronomist Assistant
+                    <MessageSquare size={20} color="#059669" /> {t('AI Agronomist Assistant')}
                   </div>
 
                   {/* Language Selector */}
@@ -1864,7 +1867,7 @@ function AppContent() {
               {/* Download Reports Button Row */}
               <div className="card-section">
                 <div className="section-title">
-                  <Download size={20} color="#059669" /> Export Diagnostic Reports
+                  <Download size={20} color="#059669" /> {t('Export Diagnostic Reports')}
                 </div>
                 <div className="grid-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
                   <button onClick={() => downloadReport('text')} className="btn-primary" style={{ background: '#334155' }}>
@@ -1890,7 +1893,7 @@ function AppContent() {
         <div className="card-section">
           <div className="section-title" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <Clock size={20} color="#059669" /> Scan History & Health Trend
+              <Clock size={20} color="#059669" /> {t('Scan History & Health Trend')}
             </div>
             <button onClick={loadHistory} style={{ background: 'none', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0.35rem 0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#475569', fontWeight: 600 }}>
               <RefreshCw size={14} /> Refresh
