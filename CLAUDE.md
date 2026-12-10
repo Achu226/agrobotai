@@ -1,10 +1,12 @@
 # Project guide for Claude
 
 <!-- Fill in the 4 lines below per project; keep this file under ~60 lines. Details belong in skills/agents. -->
-- **What:** <one line: purpose of this project>
-- **Stack:** <e.g. Python 3.13 + FastAPI + PyTorch | Next.js + PostgreSQL | Flutter + Firebase>
-- **Run / test:** <e.g. `uv run pytest -q` | `npm test` | `flutter test`>
-- **Layout:** <key dirs only, e.g. `src/` app, `tests/`, `models/` (gitignored weights)>
+- **What:** AGROBOTAI — offline crop disease/pest diagnosis (leaf photo → disease, advice, spray plan) in Tamil + 11 languages, served on the farm LAN.
+- **Stack:** Python 3.13 + FastAPI + PyTorch (CUDA) / ONNX on Pi; React 19 + Vite website; Flutter Android app; Ollama LLM advisor (`gemma3:4b`, `agri-qwen:7b`).
+- **Run / test:** `start.bat` (server on :8000) · `.venv\Scripts\python.exe -m pytest -q` · `cd frontend; npm run build` · `cd agrobot_flutter_app; flutter test`
+- **Setup:** `uv venv .venv --python 3.13` then `uv pip install --python .venv\Scripts\python.exe -r requirements-lock.txt --index-strategy unsafe-best-match`. Everything installs on E: (uv cache `E:\dev-cache\uv`, pub cache `E:\dev-cache\pub`, Ollama models `E:\Ollama\models`, speech models `HF_HOME=E:\hf-cache` set in `.env`). Field accuracy check: `scripts\eval_field_photos.py data\plantdoc_v2\test` (measured 2026-12-08: 58.9% right, 29.2% unsure, 11.0% wrong).
+- **Layout:** `server.py` + `src/` API (`api_v1.py` = `/api/v1`), `frontend/` website, `agrobot_flutter_app/` phone, `edge/` Pi, `iot/` sensors, `scripts/` train/eval/deploy, `models/` (`*.pt` gitignored; from GitHub release v1.0.0).
+- **Known issues:** `pest_model.pt` is the open 15-class release model (22-pest model unpublished; its classes in `models/pest_classes_23class_backup.json`) while `calibration.json` pest temperature was fit for the 23-class model. On local Ollama, chat and website advice use `ADVISOR_MODEL` (gemma3:4b); small LLMs still invent pathogen names. The website's `/api/analyze` applies the same quality and calibrated 90% "not sure" gate as `/api/v1`; the model is still confidently wrong on some field photos (e.g. potato late blight).
 
 ## How to work
 - Inspect before modifying: targeted Grep/Glob on the symbols involved; no whole-repo scans.

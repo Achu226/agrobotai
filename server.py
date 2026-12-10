@@ -18,13 +18,14 @@ from fastapi.staticfiles import StaticFiles
 from src.config import CROPS, RGB_SPECTRAL_LIMITATION
 from src.image_utils import load_rgb_array
 from src.pipeline import analyze_image
+from src.ai_advisor import generate_advice
 from src.multilingual_chatbot import MultilingualFarmingAssistant, SUPPORTED_LANGUAGES
 from src.report import build_docx_report, build_pdf_report, build_text_report
 from src.dosage_calculator import DosageCalculator
 from src.weather_forecast import WeatherService, calculate_disease_risk
 from src.ollama_manager import ensure_ollama_ready, is_ollama_running
 from src.voice_service import MultilingualVoiceService
-from src import api_v1, model_registry, security, store
+from src import api_v1, inference_service, model_registry, security, store
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -167,6 +168,43 @@ def get_crops():
     }
 
 
+def _gate_disease(result: dict, image_rgb, crop: str, quality: dict) -> None:
+    """Apply the phone app's calibrated "not sure" rules to the dashboard result, in place (dashboard fields kept)."""
+    disease = result["disease"]
+    if not disease.get("ok"):
+        return
+    gate = inference_service.assess_disease(disease, inference_service.calibrated_probs("disease", image_rgb),
+                                            crop if crop in CROPS else None, 0.0)
+    reasons = list(gate.get("uncertainty_reasons", []))
+    if gate["state"] in ("disease_detected", "no_disease_detected"):
+        if quality.get("soft"):
+            reasons.append("the photo is slightly blurry, which can hide leaf spots; retake with the leaf in focus")
+        blown = float(((image_rgb.max(axis=2) >= 254) & (image_rgb.min(axis=2) < 250)).mean())
+        if blown > inference_service.OVEREXPOSED_LIMIT:
+            reasons.append(f"the photo is too bright ({blown * 100:.0f}% washed out); retake in shade or without flash")
+    disease["calibrated_confidence"] = gate.get("calibrated_confidence")
+    if gate["state"] in ("disease_detected", "no_disease_detected") and not reasons:
+        return
+    disease.update(
+        uncertain=True, identified="Not sure", display_name="Not sure — retake the photo", is_healthy_class=False,
+        status=gate["message"] if gate["state"] == "unsupported_crop" else inference_service.UNCERTAIN_MESSAGE,
+        uncertainty_reasons=reasons,
+    )
+    if not result["pest"].get("pest_detected"):
+        result["dosage_recommendation"] = {"ok": False, "error": "No spray dose for an uncertain diagnosis."}
+
+
+def _retake_advice() -> dict:
+    """Advice in the dashboard's shape when the diagnosis is not reliable."""
+    return {
+        "ok": False, "source": "uncertain_diagnosis", "error": inference_service.UNCERTAIN_MESSAGE,
+        "immediate_actions": ["Retake the photo in daylight with one leaf filling the frame."],
+        "next_24_48_hours": ["If symptoms persist, call the Kisan Call Centre (1800-180-1551) or your agriculture officer."],
+        "next_7_days": [], "prevention": [], "pest_management": [], "disease_management": [], "irrigation": [],
+        "nutrients": [], "field_monitoring": [], "yield_notes": [], "warnings": [inference_service.UNCERTAIN_MESSAGE],
+    }
+
+
 @app.post("/api/analyze")
 async def analyze_crop_image(
     file: UploadFile = File(...),
@@ -186,16 +224,32 @@ async def analyze_crop_image(
         raise HTTPException(status_code=503, detail="No model is loaded. "
                             + " ".join(filter(None, (model_registry.get(n)["error"] for n in model_registry.SPECS))))
 
+    # Same photo-quality gate as the phone app (/api/v1): blurry, dark or washed-out photos are retaken, not diagnosed
+    try:
+        quality = inference_service.validate_quality(image_rgb, allow_soft=True)
+    except inference_service.InferenceError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message)
+
     try:
         result = analyze_image(
             image_rgb,
             crop=crop,
             pest_model=pest_model,
             disease_model=disease_model,
-            include_advice=True,
-            api_key=api_key if api_key.strip() else None,
+            include_advice=False,  # advice is written after the confidence gate below
             cri_variant=cri_variant,
         )
+        if result.get("is_valid_plant"):
+            _gate_disease(result, image_rgb, crop, quality)
+            # as in /api/v1: an unsure disease call with no confirmed pest gets retake advice, not treatment advice
+            if result["disease"].get("uncertain") and not result["pest"].get("pest_detected"):
+                result["advice"] = _retake_advice()
+            else:
+                result["advice"] = generate_advice(
+                    result["crop"], result["pest"], result["disease"], result["ndre"], result["cri"], result["overall"],
+                    api_key=api_key.strip() or None, severity_data=result.get("severity"),
+                    nutrient_data=result.get("nutrients"),
+                )
     except Exception as exc:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Analysis failed: {exc}")

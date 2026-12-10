@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from src.config import (
+    ADVISOR_MODEL,
     LOW_CONFIDENCE_THRESHOLD,
     OPENAI_API_KEY,
     OPENAI_MODEL,
@@ -194,9 +195,9 @@ def generate_advice(
 
         model = OPENAI_MODEL or "agri-qwen:7b"
 
-        # Override to use the required agri-qwen model as per prompt guidelines when connecting locally!
+        # Local Ollama: the farmer-advice model (gemma3:4b writes fluent Tamil; agri-qwen's Tamil was meaningless)
         if "localhost:11434" in base_url or "127.0.0.1" in base_url:
-            model = "agri-qwen:7b"
+            model = ADVISOR_MODEL
 
         client = OpenAI(**client_kwargs)
 

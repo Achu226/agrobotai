@@ -9,7 +9,8 @@ from PIL import Image
 
 import server
 from src import store
-from tests.conftest import LOOPBACK
+from src.config import DISEASE_CLASSES
+from tests.conftest import LOOPBACK, FixedLogitNet, install_model, jpeg_bytes, leaf_image, logits_for
 from src.gradcam_viz import gradcam_for_wrapper
 
 
@@ -82,6 +83,41 @@ def test_web_scan_storage_strips_embedded_images():
 def test_dashboard_analyze_without_models_returns_503(client):
     res = client.post("/api/analyze", files={"file": ("leaf.png", _png_bytes(), "image/png")}, data={"crop": "Tomato"})
     assert res.status_code == 503
+    assert client.get("/api/history").json()["scans"] == []
+
+
+def _post_leaf(client, img):
+    return client.post("/api/analyze", files={"file": ("leaf.jpg", jpeg_bytes(img), "image/jpeg")}, data={"crop": "Auto-Detect Plant Species"})
+
+
+def test_dashboard_analyze_says_not_sure_below_the_calibrated_gate(client, monkeypatch):
+    # A weak top class (raw ~4%) used to be shown as a diagnosis with a spray dose; now it must be "not sure"
+    install_model("disease", FixedLogitNet(logits_for(len(DISEASE_CLASSES), 6, strength=1.0)))
+    monkeypatch.setattr(server, "generate_advice", lambda *a, **k: pytest.fail("no treatment advice for an unsure result"))
+    res = _post_leaf(client, leaf_image())
+    assert res.status_code == 200
+    disease = res.json()["disease"]
+    assert disease["uncertain"] is True and disease["identified"] == "Not sure"
+    assert any("below 90%" in r for r in disease["uncertainty_reasons"])
+    assert res.json()["dosage_recommendation"]["ok"] is False
+    assert res.json()["advice"]["source"] == "uncertain_diagnosis"
+
+
+def test_dashboard_analyze_keeps_a_confident_diagnosis(client, monkeypatch):
+    install_model("disease", FixedLogitNet(logits_for(len(DISEASE_CLASSES), 6, strength=12.0)))  # Tomato_Early_blight
+    monkeypatch.setattr(server, "generate_advice", lambda *a, **k: {"ok": True, "source": "stub"})
+    res = _post_leaf(client, leaf_image())
+    assert res.status_code == 200
+    disease = res.json()["disease"]
+    assert not disease.get("uncertain") and disease["label"] == "Tomato_Early_blight"
+    assert disease["calibrated_confidence"] >= 90
+    assert res.json()["advice"] == {"ok": True, "source": "stub"}
+
+
+def test_dashboard_analyze_rejects_a_featureless_photo(client):
+    install_model("disease", FixedLogitNet(logits_for(len(DISEASE_CLASSES), 6, strength=12.0)))
+    res = _post_leaf(client, np.full((256, 256, 3), (45, 140, 50), dtype=np.uint8))  # flat colour: no focus detail
+    assert res.status_code == 422
     assert client.get("/api/history").json()["scans"] == []
 
 

@@ -444,14 +444,16 @@ function AppContent() {
       loadHistory();
 
       // Auto-populate dosage target from diagnosis
-      const detectedTarget = data.disease?.identified !== 'Healthy' && data.disease?.identified !== 'No Disease' && !data.disease?.is_healthy_class
-        ? data.disease?.identified
+      // an uncertain diagnosis ("Not sure") is never a dose or weather-risk target
+      const diagnosed = data.disease?.uncertain ? undefined : data.disease?.identified;
+      const detectedTarget = diagnosed && diagnosed !== 'Healthy' && diagnosed !== 'No Disease' && !data.disease?.is_healthy_class
+        ? diagnosed
         : (data.pest?.pest_detected && data.pest?.identified !== 'No Pest' ? data.pest?.identified : (data.dosage_recommendation?.chemical?.target || 'Early Blight'));
 
       setDosageTarget(detectedTarget);
 
       // Auto-trigger weather risk for detected crop & disease
-      fetchWeatherRisk(weatherLocation, data.crop || selectedCrop, data.disease?.identified);
+      fetchWeatherRisk(weatherLocation, data.crop || selectedCrop, diagnosed);
 
       // Add a greeting update in chat
       setChatMessages(prev => [
@@ -1463,7 +1465,7 @@ function AppContent() {
                       />
                     </div>
                     <button
-                      onClick={() => fetchWeatherRisk(weatherLocation, result.crop, result.disease?.identified)}
+                      onClick={() => fetchWeatherRisk(weatherLocation, result.crop, result.disease?.uncertain ? undefined : result.disease?.identified)}
                       className="btn-secondary"
                       disabled={loadingWeather}
                     >

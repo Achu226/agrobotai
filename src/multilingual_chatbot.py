@@ -12,7 +12,7 @@ from typing import Dict, Any, Optional, List
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
-from src.config import OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL, OPENAI_TIMEOUT_SECONDS
+from src.config import ADVISOR_MODEL, OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL, OPENAI_TIMEOUT_SECONDS
 
 
 # Supported languages
@@ -111,6 +111,8 @@ class MultilingualFarmingAssistant:
             elif base_url:
                 client = OpenAI(api_key=api_key, base_url=base_url, timeout=OPENAI_TIMEOUT_SECONDS)
                 model_name = (os.getenv("OPENAI_MODEL", "") or OPENAI_MODEL or "agri-qwen:7b").strip()
+                if "localhost:11434" in base_url or "127.0.0.1" in base_url:
+                    model_name = ADVISOR_MODEL  # local Ollama: the 12-language advice model (gemma3:4b)
             else:
                 client = OpenAI(api_key=api_key, timeout=OPENAI_TIMEOUT_SECONDS)
                 model_name = (os.getenv("OPENAI_MODEL", "") or OPENAI_MODEL or "gpt-4o-mini").strip()
