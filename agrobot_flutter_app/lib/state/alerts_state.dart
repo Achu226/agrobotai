@@ -31,6 +31,21 @@ String alertText(BuildContext context, Map<String, dynamic> a) {
     'blight_weather' => context.tr(
         'Cool and very humid ({value}% humidity at {device}): high risk of blight. Inspect the leaves today.',
         args),
+    'leaf_wet' => context.tr(
+        'Leaves have been wet for {value} hours at {device}: high risk of fungal disease. Inspect the leaves today.',
+        args),
+    'plant_thirsty' => context.tr(
+        'Leaves are {value} °C hotter than the air at {device}: the plants are short of water. Check the soil and water them.',
+        args),
+    'frost' => context.tr(
+        'Frost risk: {value} °C at {device}. Cover young plants tonight and water the field lightly in the evening.',
+        args),
+    'soil_hot' => context.tr(
+        'Soil is very hot ({value} °C at {device}). Cover the soil with dry leaves or straw and water in the evening.',
+        args),
+    'tank_empty' => context.tr(
+        'The water tank at {device} is empty. The pump stays off until you fill it.',
+        args),
     'pi_hot' => context.tr(
         'The Raspberry Pi is very hot ({value} °C). Move it to shade or give it more air.',
         args),

@@ -4,6 +4,13 @@ This document contains the complete hardware specifications, circuit designs, fi
 
 ---
 
+> **Read this first (checked against the code on 2026-12-12).** This is an early plan, not a tested build. The hardware
+> the project really supports is the Raspberry Pi in [iot/raspberry_pi/README.md](iot/raspberry_pi/README.md).
+> - The ESP32-CAM sketch below does **not** work with the current server: `/api/analyze` is closed to the Wi-Fi.
+>   Devices must use `POST /api/v1/sensors/photo` with the `X-Sensor-Token` header.
+> - `POST /api/iot/telemetry` does not exist. Use `POST /api/v1/sensors/readings`.
+> - GPIO 12 of the ESP32-CAM cannot read an analog soil sensor while Wi-Fi is on.
+
 ## 📋 1. Hardware Options & Cost Breakdown
 
 ### 🟢 Option A: Quick MVP / Student Prototype (₹1,500 – ₹2,200 | ~$25)

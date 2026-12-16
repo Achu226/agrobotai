@@ -103,6 +103,26 @@ void main() {
     expect(ta,
         'தக்காளி விலை கிலோ ₹33 - உங்கள் இலக்கு ₹30-ஐ விட அதிகம். விற்க நல்ல நேரம்.');
   });
+
+  testWidgets('new sensor alerts have English and Tamil text', (tester) async {
+    for (final code in ['plant_thirsty', 'frost', 'soil_hot']) {
+      final alert = {'code': code, 'device': 'pi-1', 'value': 3.0};
+      for (final lang in ['en', 'ta']) {
+        late String t;
+        await tester.pumpWidget(Localizations(
+            locale: Locale(lang),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: Builder(builder: (context) {
+              t = alertText(context, alert);
+              return const SizedBox();
+            })));
+        expect(t, contains('pi-1'));
+        expect(t, isNot(contains(code)), reason: '$code has no text');
+        expect(t, isNot(contains('{')), reason: '$code $lang has an unfilled gap');
+        if (lang == 'ta') expect(t, contains('தண்ணீர்'));
+      }
+    }
+  });
 }
 
 http200() => jsonResponse({});

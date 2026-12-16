@@ -69,6 +69,8 @@ def main() -> int:
     )
     report, ok = {}, True
     for name, root in SETS.items():
+        if name == "added crops" and len(DISEASE_CLASSES) <= 16:
+            continue  # the 16-class model has no added crops
         right = {"float": 0, "int8": 0}
         agree = n = 0
         for f, label in items(root):

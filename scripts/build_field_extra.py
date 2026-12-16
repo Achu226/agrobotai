@@ -2,8 +2,9 @@
 Builds data/disease_field_extra/{train,val,test}/<class>/ from open (CC BY 4.0, Project-AgML on Hugging Face) real
 field photos:
   - our crops photographed outdoors (TOM2024: tomato and maize; potato field photos) -> existing disease classes
-  - real photos of plants we do NOT support (rose, money plant, hibiscus, tea, black gram, grape-leaf set's
-    non-grape classes are not used, three-plant set) -> Other_plant, so the model says "not a supported plant"
+  - home-garden plants with labelled diseases: rose (black spot, insect holes, healthy) and money plant -> their own classes
+  - real photos of plants we do NOT support (black gram, three-plant set) -> Other_plant, so the model says
+    "not a supported plant"
 
 Only the "raw" files are used (never the "augmented" copies, which would put copies of a test photo in training).
 Near-duplicates are grouped (rotation-proof fingerprints) and a whole group goes to one split.
@@ -41,9 +42,10 @@ FILES = {
         "data/train-00000-of-00002.parquet",
         "data/train-00001-of-00002.parquet",
     ],
-    "RoseLeafInsight_disease_classification": ["raw/train-00000-of-00010.parquet"],
+    # The rose files are sorted by label: these 4 of 10 hold black spot, insect hole and ~400 healthy photos (the other
+    # files are more healthy photos and yellow mosaic virus, a class the app does not have)
+    "RoseLeafInsight_disease_classification": [f"raw/train-{i:05d}-of-00010.parquet" for i in (0, 1, 6, 7)],
     "money_plant_disease_classification": ["data/train-00000-of-00001.parquet"],
-    "Hibiscus_Tea_disease_classification": ["raw/train-00000-of-00001.parquet"],
     "blackgram_plant_leaf_disease_classification": [
         "data/train-00000-of-00001.parquet"
     ],
@@ -67,11 +69,14 @@ CROP_MAP = {
     ): "Maize_northern_leaf_blight",
     ("potato_leaf_disease_classification", None, "Healthy"): "Potato___healthy",
     ("potato_leaf_disease_classification", None, "Phytopthora"): "Potato___Late_blight",
+    ("RoseLeafInsight_disease_classification", None, "Black Spot"): "Rose_leaf_spot",
+    ("RoseLeafInsight_disease_classification", None, "Healthy Leaf"): "Rose_healthy",
+    ("RoseLeafInsight_disease_classification", None, "Insect  Hole"): "Rose_insect_damage",  # two spaces in the set
+    ("money_plant_disease_classification", None, "Bacterial wilt disease"): "Money_plant_bacterial_wilt",
+    ("money_plant_disease_classification", None, "Healthy"): "Money_plant_healthy",
+    ("money_plant_disease_classification", None, "Manganese Toxicity"): "Money_plant_manganese_toxicity",
 }
 OTHER_SETS = (
-    "RoseLeafInsight_disease_classification",
-    "money_plant_disease_classification",
-    "Hibiscus_Tea_disease_classification",
     "blackgram_plant_leaf_disease_classification",
     "three_plant_leaf_disease_classification",
 )
@@ -80,6 +85,8 @@ OTHER_CAP = 500  # photos per other-plant dataset
 PREFIX = {
     "TOM2024_disease_classification": "field_tom2024",
     "potato_leaf_disease_classification": "field_potato",
+    "RoseLeafInsight_disease_classification": "field_rose",
+    "money_plant_disease_classification": "field_money",
 }
 
 
@@ -174,6 +181,8 @@ def build() -> int:
             try:
                 img = Image.open(io.BytesIO(data))
                 img.load()
+                img = img.convert("RGB")
+                img.thumbnail((384, 384))  # rose photos are ~3000 px: keep only the small copy in memory
             except Exception:  # noqa: BLE001 - unreadable file: skip it
                 continue
             imgs.append((source, img))

@@ -355,10 +355,22 @@ SESSION_DAYS = int(os.getenv("SESSION_DAYS", "30"))
 # Shared secret the Raspberry Pi / ESP32 gateway sends in the X-Sensor-Token header
 SENSOR_INGEST_TOKEN = os.getenv("SENSOR_INGEST_TOKEN", "").strip()
 SENSOR_STALE_SECONDS = int(os.getenv("SENSOR_STALE_SECONDS", "300"))
+# Account (username) that owns the scans of the automatic field camera. Empty = field camera disabled
+FIELD_CAMERA_USER = os.getenv("FIELD_CAMERA_USER", "").strip()
+# Leaves wet this long without a break favour fungal diseases (general default; override for your crop)
+LEAF_WET_PCT = float(os.getenv("LEAF_WET_PCT", "50"))
+ALERT_LEAF_WET_HOURS = float(os.getenv("ALERT_LEAF_WET_HOURS", "10"))
+# Field self-check (src/field_check.py): starting values, to be tuned on real plants
+LEAF_STRESS_C = float(os.getenv("LEAF_STRESS_C", "2"))  # leaf this much hotter than the air = thirsty plant
+FIELD_HOLD_HOURS = float(os.getenv("FIELD_HOLD_HOURS", "6"))  # watering pause after a disease on wet leaves
 # Field alerts from live sensor readings (general crop defaults; override in .env for your crop)
 ALERT_SOIL_DRY_PCT = float(os.getenv("ALERT_SOIL_DRY_PCT", "25"))
 ALERT_SOIL_WET_PCT = float(os.getenv("ALERT_SOIL_WET_PCT", "85"))
 ALERT_HEAT_C = float(os.getenv("ALERT_HEAT_C", "38"))
+# Thirsty-plant alert (LEAF_STRESS_C) only in bright light: in shade or at night a leaf is not heated by the sun
+ALERT_SUN_LUX = float(os.getenv("ALERT_SUN_LUX", "20000"))
+ALERT_FROST_C = float(os.getenv("ALERT_FROST_C", "2"))  # leaf or air this cold = frost risk
+ALERT_SOIL_HOT_C = float(os.getenv("ALERT_SOIL_HOT_C", "35"))  # roots suffer above this
 # Raspberry Pi CPU temperature that raises a phone warning (the Pi slows itself down at 80 C)
 ALERT_PI_TEMP_C = float(os.getenv("ALERT_PI_TEMP_C", "75"))
 # Irrigation advice: below this moisture water soon; rain of at least this much (mm, today+tomorrow, >=60% chance) = skip

@@ -353,6 +353,9 @@ class AgrobotApi {
   Future<Uint8List> seasonReport(String plot) => _getBytes(
       '/api/v1/plots/report.pdf?plot=${Uri.encodeQueryComponent(plot)}');
 
+  /// Photo + field check: did the week's weather and field sensors before scan [id] favour its disease?
+  Future<Map<String, dynamic>> scanEvidence(int id) => _getJson('/api/v1/scans/$id/evidence');
+
   /// Advice card for a scan in [language]; the server caches one card per language.
   Future<Map<String, dynamic>> scanAdvice(int id,
       {required String language, bool refresh = false}) async {
@@ -537,6 +540,10 @@ class AgrobotApi {
           query: {'commodity': commodity, 'state': state},
           timeout: const Duration(seconds: 25));
 
+  /// Can these 2-5 sprays share one tank, and in which order? (server: src/tank_mix.py)
+  Future<Map<String, dynamic>> tankMix(List<String> products) =>
+      _postJson('/api/v1/tank-mix', {'products': products});
+
   /// Bags of Urea / DAP / MOP for an N-P-K recommendation (kg per acre or per hectare) on [acres].
   Future<Map<String, dynamic>> fertilizer(
           {required double n,
@@ -688,6 +695,11 @@ class AgrobotApi {
 
   Future<Map<String, dynamic>> sensorStatus() =>
       _getJson('/api/v1/sensors/status');
+
+  /// "water" or "photo": asks the Pi in the field to act (administrator or field owner only).
+  Future<void> fieldCommand(String deviceId, String action) async =>
+      _postJson('/api/v1/sensors/command',
+          {'device_id': deviceId, 'action': action});
 
   /// Real health of the machine running the server (Raspberry Pi temperature, power, storage).
   Future<Map<String, dynamic>> deviceStatus() =>

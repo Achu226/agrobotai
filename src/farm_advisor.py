@@ -150,6 +150,10 @@ def sensor_facts(devices: list[dict] | None) -> list[dict] | str:
 def scan_facts(result: dict, sensors: list[dict] | None = None) -> dict:
     disease, pest = result.get("disease") or {}, result.get("pest") or {}
     severity = result.get("severity") or {}
+    # An unsure disease guess is not passed on by name: the LLM repeated such guesses as findings
+    # ("Grape Black Rot" on a tomato field at 59%), and its reference facts would advise the wrong spray.
+    if disease.get("state") not in ("disease_detected", "no_disease_detected"):
+        disease = {"state": disease.get("state")}
     return {
         "crop": (result.get("crop") or {}).get("reported") or (result.get("crop") or {}).get("selected") or "unknown",
         "overall": (result.get("summary") or {}).get("state"),

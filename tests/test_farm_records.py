@@ -234,3 +234,14 @@ def test_village_board_is_per_village_with_photos_replies_and_moderation(phone):
     assert (
         phone.get("/api/v1/community", headers=me).json()["posts"] == []
     )  # the reply went with it
+
+
+def test_author_can_delete_own_post_after_admin_hid_it(phone):
+    me, _ = _register(phone, username="hide_me", location="Erode")
+    friend, _ = _register(phone, username="hide_friend", location="Erode")
+    pid = phone.post("/api/v1/community", headers=me, data={"text": "Wilt in banana"}).json()["post"]["id"]
+    admin = _admin_headers(phone)
+    assert phone.post(f"/api/v1/admin/community/{pid}/hide", headers=admin, json={"hidden": True}).status_code == 200
+    assert phone.delete(f"/api/v1/community/{pid}", headers=friend).status_code == 404  # hidden: not visible to others
+    assert phone.delete(f"/api/v1/community/{pid}", headers=me).json() == {"deleted": pid}
+    assert phone.delete(f"/api/v1/community/{pid}", headers=me).status_code == 404

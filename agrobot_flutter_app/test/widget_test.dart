@@ -8,6 +8,7 @@ import 'package:agrobot_flutter_app/screens/scan_screen.dart';
 import 'package:agrobot_flutter_app/screens/sensors_screen.dart';
 import 'package:agrobot_flutter_app/screens/weather_screen.dart';
 import 'package:agrobot_flutter_app/models/models.dart';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:agrobot_flutter_app/services/camera_service.dart';
@@ -130,6 +131,62 @@ void main() {
     await pumpUntil(tester, () => find.text('esp32-field-1').evaluate().isNotEmpty);
     expect(find.text('Disconnected'), findsOneWidget);
     expect(find.textContaining('not live'), findsOneWidget);
+  });
+
+  testWidgets('field buttons: only the owner sees them, and the pump asks before it starts', (tester) async {
+    Map<String, dynamic> status(bool canControl) => {
+          'configured': true,
+          'stale_after_seconds': 300,
+          'can_control': canControl,
+          'devices': [
+            {
+              'device_id': 'field-pi-1',
+              'received_at': '2026-12-12T08:00:00+05:30',
+              'connected': true,
+              'seconds_since_last_reading': 5,
+              'readings': {'light_lux': 42000, 'tank_ok': 0, 'pump_runs_24h': 1, 'camera_on': 1, 'leaf_temp_c': 27.5, 'watering_hold': 1},
+            }
+          ],
+          'field_photo': {
+            'received_at': '2026-12-12T08:00:00+05:30',
+            'check': {'rechecked': true, 'ask_expert': false, 'reason': 'wet_leaves', 'hold_hours': 6},
+          },
+        };
+    var canControl = false;
+    final sent = <String>[];
+    final s = await signedIn(RecordingClient((r) {
+      if (r.url.path == '/api/v1/sensors/command') {
+        sent.add(r.body);
+        return jsonResponse({'ok': true});
+      }
+      return jsonResponse(r.url.path == '/api/v1/sensors/status' ? status(canControl) : {});
+    }));
+    await pumpWith(tester, s, const SensorsScreen());
+    await pumpUntil(tester, () => find.text('42000 lux').evaluate().isNotEmpty);
+    expect(find.text('Empty'), findsOneWidget);
+    expect(find.text('27.5 °C'), findsOneWidget);
+    expect(find.text('Paused'), findsOneWidget);
+    expect(find.textContaining('second photo with its own light'), findsOneWidget);
+    expect(find.textContaining('paused for up to 6 h'), findsOneWidget);
+    expect(find.textContaining('agriculture officer'), findsNothing);
+    expect(find.text('camera_on'), findsNothing);
+    expect(find.text('Water now'), findsNothing);
+
+    canControl = true;
+    await tester.pump(const Duration(seconds: 21)); // the screen's own refresh
+    await pumpUntil(tester, () => find.text('Water now').evaluate().isNotEmpty);
+    await tester.ensureVisible(find.text('Water now'));
+    await tester.pump();
+    await tester.tap(find.text('Water now'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(sent, isEmpty);
+    await tester.tap(find.text('Water now'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Water now')));
+    await pumpUntil(tester, () => sent.isNotEmpty);
+    expect(jsonDecode(sent.single), {'device_id': 'field-pi-1', 'action': 'water'});
   });
 
   testWidgets('server device card shows real Pi health and warns on low voltage', (tester) async {

@@ -29,8 +29,10 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
+from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
 from torch.utils.data import DataLoader, WeightedRandomSampler
 from torchvision import models
+from torchvision.transforms import v2
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -45,6 +47,11 @@ GARDEN_AS_OTHER = "--garden-as-other" in sys.argv
 FIELD_EXTRA = "--field-extra" in sys.argv
 if FIELD_EXTRA:
     sys.argv.remove("--field-extra")
+# --with-other: also train on the field-extra Other_plant photos (black gram, lemon, bael, hog plum). Without them the
+# 52-class model gave a sure crop diagnosis for 59 of 225 such test photos (2026-12-15)
+WITH_OTHER = "--with-other" in sys.argv
+if WITH_OTHER:
+    sys.argv.remove("--with-other")
 if GARDEN_AS_OTHER:
     sys.argv.remove("--garden-as-other")
 # Garden photos per split added to Other_plant (it has ~600 train photos; all 9k garden photos would swamp it)
@@ -55,6 +62,8 @@ EXTRA_ROOTS = [ROOT / "data/disease_ext"] + (
 EXTRA_ROOTS += [ROOT / "data/disease_field_extra"] if FIELD_EXTRA else []
 # Expert-reviewed farmer scans (scripts/export_reviewed_scans.py): real field photos from the app
 EXTRA_ROOTS += [r for r in [ROOT / "data/farmer_reviewed"] if r.exists()]
+# Sethy rice photos in a folder of their own (scripts/build_rice_sethy.py): adds bacterial blight and brown spot
+EXTRA_ROOTS += [r for r in [ROOT / "data/disease_rice_sethy"] if r.exists()]
 NEW = [
     c
     for r in EXTRA_ROOTS
@@ -91,7 +100,7 @@ def build_splits():
         ):
             lab += [(f, i, False) for f in files(ROOT / "data/disease" / split, c)]
             # The new set's other-plant photos made 11% of real crop photos "not supported" (2026-12-02): test only
-            skip_other = c == "Other_plant" and FIELD_EXTRA
+            skip_other = c == "Other_plant" and FIELD_EXTRA and not WITH_OTHER
             for f in (
                 f
                 for r in EXTRA_ROOTS
@@ -160,6 +169,9 @@ def main(epochs: int) -> int:
         new.bias[: len(OLD_CLASSES)] = old.bias
     model.classifier[1][1] = new
     model = model.to(device)
+    # Same as train_field_model.py: the weight average (EMA) is evaluated and saved; MixUp/CutMix on half the batches
+    ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(0.999), use_buffers=True)
+    mix = v2.RandomChoice([v2.MixUp(alpha=0.2, num_classes=len(CLASSES)), v2.CutMix(alpha=1.0, num_classes=len(CLASSES))])
 
     head = list(model.classifier.parameters())
     body = [p for n, p in model.named_parameters() if not n.startswith("classifier")]
@@ -178,26 +190,30 @@ def main(epochs: int) -> int:
         for step, (x, y) in enumerate(train_loader, 1):
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
             opt.zero_grad(set_to_none=True)
+            mixed = random.random() < 0.5
+            xm, ym = mix(x, y) if mixed else (x, y)
             with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
-                out = model(x)
-                loss = loss_fn(out, y)
+                out = model(xm)
+                loss = loss_fn(out, ym)
             scaler.scale(loss).backward()
             scaler.step(opt)
             scaler.update()
             sched.step()
-            seen += len(y)
-            correct += int((out.argmax(1) == y).sum())
+            ema.update_parameters(model)
+            if not mixed:
+                seen += len(y)
+                correct += int((out.argmax(1) == y).sum())
             if step % 300 == 0:
                 print(
-                    f"  epoch {epoch} step {step}/{len(train_loader)} train acc {100 * correct / seen:.1f}%",
+                    f"  epoch {epoch} step {step}/{len(train_loader)} train acc {100 * correct / max(seen, 1):.1f}%",
                     flush=True,
                 )
         lab, field = (
-            evaluate(model, lab_loader, device),
-            evaluate(model, field_loader, device),
+            evaluate(ema.module, lab_loader, device),
+            evaluate(ema.module, field_loader, device),
         )
         print(
-            f"epoch {epoch}/{epochs}: train acc {100 * correct / seen:.1f}% | val lab {lab:.2f}% | val field {field:.2f}% "
+            f"epoch {epoch}/{epochs}: train acc {100 * correct / max(seen, 1):.1f}% | val lab {lab:.2f}% | val field {field:.2f}% "
             f"| {time.time() - started:.0f}s",
             flush=True,
         )
@@ -205,7 +221,7 @@ def main(epochs: int) -> int:
             best = score
             torch.save(
                 {
-                    "model_state_dict": model.state_dict(),
+                    "model_state_dict": ema.module.state_dict(),
                     "classes": CLASSES,
                     "model_name": "efficientnet_v2_s",
                     "val_accuracy": lab,

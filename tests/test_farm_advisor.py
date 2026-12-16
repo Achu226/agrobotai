@@ -272,3 +272,18 @@ def test_switched_off_laptop_connect_timeout_also_uses_fallback(monkeypatch):
 
     monkeypatch.setattr(httpx, "post", fake_post)
     assert farm_advisor._complete([{"role": "user", "content": "hi"}], 50) == ("pi answer", "gemma3:1b")
+
+
+def test_unsure_disease_guess_never_reaches_the_advisor():
+    """A 59% 'Grape Black Rot' guess on a tomato photo was written into the advice as a finding."""
+    result = {"crop": {"selected": "Tomato"}, "summary": {"state": "pest_detected"},
+              "disease": {"state": "uncertain", "label": "Grape_black_rot", "display_name": "Grape Black Rot",
+                          "calibrated_confidence": 58.9},
+              "pest": {"state": "pest_detected", "label": "aphids", "display_name": "Aphids", "calibrated_confidence": 94}}
+    facts = farm_advisor.scan_facts(result)
+    assert facts["disease"] == {"state": "uncertain", "name": None, "confidence_pct": None}
+    assert "Black Rot" not in json.dumps(facts) and "black_rot" not in json.dumps(facts).lower()
+    assert facts["pest"]["name"] == "Aphids"
+    sure = dict(result, disease={"state": "disease_detected", "label": "Tomato_Late_blight",
+                                 "display_name": "Tomato Late Blight", "calibrated_confidence": 95})
+    assert farm_advisor.scan_facts(sure)["disease"]["name"] == "Tomato Late Blight"

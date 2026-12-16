@@ -125,7 +125,10 @@ def collect() -> dict[str, list[tuple[str, bytes]]]:
     rng = random.Random(42)
     # Rice (Sethy, 7z) via the Windows/bsdtar extractor into a temp folder
     sethy_dir = RAW / "rice_sethy" / "x"
-    if not any(sethy_dir.rglob("*.jpg")):
+    if not any(sethy_dir.rglob("*.jpg")) and not (RAW / "rice_sethy" / "rice_sethy.7z").exists():
+        # Rice bacterial blight and brown spot come only from this set: those classes are left out until it is added
+        print("rice_sethy.7z not found: skipping rice bacterial blight and brown spot", flush=True)
+    elif not any(sethy_dir.rglob("*.jpg")):
         sethy_dir.mkdir(parents=True, exist_ok=True)
         tar = Path(r"C:\Windows\System32\tar.exe")
         subprocess.run([str(tar if tar.exists() else "tar"), "-xf", str(RAW / "rice_sethy" / "rice_sethy.7z"), "-C", str(sethy_dir)], check=True)
@@ -171,6 +174,8 @@ def main() -> int:
             try:
                 img = Image.open(io.BytesIO(data))
                 img.load()
+                img = img.convert("RGB")
+                img.thumbnail((MAX_SIDE, MAX_SIDE))  # the rice photos are 1944 px: keep only the small copy in memory
             except Exception:  # noqa: BLE001 - unreadable file: skip it, never invent data
                 continue
             imgs.append((source, img))
@@ -190,7 +195,7 @@ def main() -> int:
         print(f"{cls:28s} {n:5d} photos, {len(members):5d} unique groups ({dupes} rotated/flipped copies kept together) | "
               f"train {counts[(cls, 'train')]} val {counts[(cls, 'val')]} test {counts[(cls, 'test')]}", flush=True)
     (OUT / "sources.json").write_text(json.dumps({
-        "classes": NEW_CLASSES + [OTHER],
+        "classes": [c for c in NEW_CLASSES + [OTHER] if counts[(c, "train")]],  # a class without photos is left out
         "counts": {f"{c}/{s}": n for (c, s), n in sorted(counts.items())},
         "licences": {"rice_sethy": "CC BY 4.0 (Mendeley 10.17632/fwcj7stb8r.2)", "rice_bd": "CC BY 4.0 (Project-AgML)",
                      "banana_lsd": "CC BY 4.0 (Project-AgML / Mendeley 10.17632/9tb7k297ff.1)",

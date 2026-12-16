@@ -397,6 +397,20 @@ def find_scan_by_request(user_id: int | None, client_request_id: str) -> dict | 
         return _scan_dict(row, include_result=True) if row else None
 
 
+FIELD_PHOTO_PREFIX = "fieldcam-"  # client_request_id of photos from the automatic field camera
+
+
+def last_field_photo(user_id: int) -> dict | None:
+    with connect() as conn:
+        row = conn.execute(
+            f"""SELECT {SCAN_LIST_COLUMNS}, s.result_json FROM scans s LEFT JOIN users u ON u.id = s.user_id
+                LEFT JOIN users r ON r.id = s.reviewed_by
+                WHERE s.user_id = ? AND s.client_request_id LIKE ? ORDER BY s.id DESC LIMIT 1""",
+            (user_id, f"{FIELD_PHOTO_PREFIX}%"),
+        ).fetchone()
+        return _scan_dict(row) | {"check": json.loads(row["result_json"] or "{}").get("check")} if row else None
+
+
 def insert_scan(record: dict) -> int:
     """`record` keys match the scans columns. Returns the new scan id."""
     migrate()
@@ -427,13 +441,13 @@ def update_scan_result(scan_id: int, result: dict):
         conn.execute("UPDATE scans SET result_json = ? WHERE id = ?", (json.dumps(result), scan_id))
 
 
-def sensor_history(device_id: str, since_iso: str, limit: int = 2000) -> list[dict]:
+def sensor_history(device_id: str, since_iso: str, limit: int = 2000, until_iso: str | None = None) -> list[dict]:
     migrate()
     with connect() as conn:
         rows = conn.execute(
             """SELECT received_at, measured_at, readings_json FROM sensor_readings
-               WHERE device_id = ? AND received_at >= ? ORDER BY id DESC LIMIT ?""",
-            (device_id, since_iso, limit),
+               WHERE device_id = ? AND received_at >= ? AND (? IS NULL OR received_at <= ?) ORDER BY id DESC LIMIT ?""",
+            (device_id, since_iso, until_iso, until_iso, limit),
         ).fetchall()
     return [{"received_at": r["received_at"], "measured_at": r["measured_at"], "readings": json.loads(r["readings_json"])}
             for r in reversed(rows)]
@@ -610,6 +624,21 @@ def insert_sensor_reading(device_id: str, readings: dict, measured_at: str | Non
             "INSERT INTO sensor_readings (device_id, received_at, measured_at, readings_json) VALUES (?, ?, ?, ?)",
             (device_id, now_iso(), measured_at, json.dumps(readings)),
         ).lastrowid
+
+
+def labelled_scans(field_user_id: int | None) -> list[dict]:
+    """Scans whose disease answer can teach the sensor risk model: approved by an expert, or taken by the field
+    camera account (the photos of the field the sensors stand in). Sure answers only."""
+    migrate()
+    with connect() as conn:
+        rows = conn.execute(
+            """SELECT received_at, disease_label, disease_state FROM scans
+               WHERE inference_status = 'succeeded' AND disease_state IN ('disease_detected', 'no_disease_detected')
+                 AND review_status != 'rejected' AND (review_status = 'approved' OR user_id = ?)
+               ORDER BY id""",
+            (field_user_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def latest_sensor_readings() -> list[dict]:
