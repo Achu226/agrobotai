@@ -51,6 +51,14 @@ def _device(readings, age_s=10):
     ({"air_temp_c": 18.0, "humidity_pct": 95}, ["blight_weather"]),
     ({"air_temp_c": 30.0, "humidity_pct": 95}, []),  # humid but too warm for blight weather
     ({"soil_moisture_pct": None, "air_temp_c": None}, []),  # missing values never alert
+    ({"air_temp_c": 32.0, "leaf_temp_c": 35.0, "light_lux": 50000}, ["plant_thirsty"]),
+    ({"air_temp_c": 32.0, "leaf_temp_c": 35.0}, ["plant_thirsty"]),  # no light sensor: leaf vs air only
+    ({"air_temp_c": 32.0, "leaf_temp_c": 35.0, "light_lux": 3000}, []),  # shade or dusk: not the sun's heat
+    ({"air_temp_c": 32.0, "leaf_temp_c": 30.5, "light_lux": 50000}, []),  # leaf cooler than air: well watered
+    ({"air_temp_c": 4.0, "leaf_temp_c": 1.5}, ["frost"]),  # clear night: the leaf is colder than the air
+    ({"air_temp_c": 1.0}, ["frost"]),
+    ({"soil_temp_c": 38.5}, ["soil_hot"]),
+    ({"soil_temp_c": 28.0, "leaf_temp_c": 25.0, "air_temp_c": 26.0}, []),
 ])
 def test_alert_thresholds(readings, codes):
     assert [a["code"] for a in api_v1.field_alerts([_device(readings)])] == codes

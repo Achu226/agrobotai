@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../services/api_client.dart';
 import '../state/session_state.dart';
 import '../widgets/common.dart';
+import '../widgets/tank_mix_card.dart';
 import '../widgets/weather_widgets.dart';
 
 /// Weather like a weather app (now, next 24 hours, 7 days) + watering advice + disease risk.
@@ -92,6 +93,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
           const NearbyAlertsCard(),
           IrrigationCard(key: ValueKey(_loaded), location: _loaded),
           SprayPlanCard(key: ValueKey('spray$_loaded'), location: _loaded),
+          const TankMixCard(),
           if (!context.watch<SessionState>().gardenMode) ...[const MarketPricesCard(), const FertilizerCard()],
           if (risk != null && risk['ok'] == true)
             SectionCard(title: 'Disease risk from weather', icon: Icons.coronavirus_outlined, children: [

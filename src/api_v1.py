@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import json
 import os
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import (
     APIRouter,
@@ -31,9 +34,12 @@ from src import (
     auth,
     config,
     farm_advisor,
+    field_check,
     inference_service,
     languages,
     model_registry,
+    scan_evidence,
+    sensor_risk,
     speech,
     store,
 )
@@ -86,12 +92,22 @@ SENSOR_RANGES = {
     "humidity_pct": (0, 100),
     "air_temp_c": (-40, 85),
     "soil_temp_c": (-40, 85),
+    "leaf_temp_c": (-40, 85),
     "soil_ph": (0, 14),
     "soil_ec": (0, 20000),
     "n": (0, 2000),
     "p": (0, 2000),
     "k": (0, 2000),
     "soil_moisture_raw": (0, 70000),
+    "leaf_wetness_pct": (0, 100),
+    "leaf_wetness_raw": (0, 70000),
+    "tank_ok": (0, 1),
+    "pump_runs_24h": (0, 1000),
+    "light_lux": (0, 200000),
+    "battery_v": (0, 32),
+    "battery_w": (-200, 200),
+    "camera_on": (0, 1),
+    "watering_hold": (0, 1),
 }
 
 
@@ -521,6 +537,16 @@ def plot_qr(
     return Response(
         buf.getvalue(), media_type="image/svg+xml", headers={"X-Plot-Link": link}
     )  # already ASCII: the plot name is quoted
+
+
+@router.get("/api/v1/scans/{scan_id}/evidence")
+def scan_field_evidence(scan_id: int, user: dict = Depends(auth.current_user)):
+    """Photo + field check: did the weather and Pi sensor readings of the week before this scan favour its disease?
+    Uses the scan owner's village (profile location). Never changes the diagnosis."""
+    scan = _visible_scan(scan_id, user)
+    owner = store.get_user(scan["user_id"]) if scan.get("user_id") else None
+    place = ((owner or user).get("location") or "").strip()
+    return scan_evidence.check(scan, place)
 
 
 @router.post("/api/v1/scans/{scan_id}/advice")
@@ -1028,8 +1054,7 @@ def device_shutdown(admin: dict = Depends(auth.require_admin)):
     }
 
 
-@router.post("/api/v1/sensors/readings", status_code=201)
-def sensor_ingest(body: SensorReadingIn, x_sensor_token: str = Header("")):
+def _check_sensor_token(x_sensor_token: str):
     if not config.SENSOR_INGEST_TOKEN:
         raise HTTPException(
             status_code=503,
@@ -1039,11 +1064,136 @@ def sensor_ingest(body: SensorReadingIn, x_sensor_token: str = Header("")):
         x_sensor_token.encode(), config.SENSOR_INGEST_TOKEN.encode()
     ):
         raise HTTPException(status_code=401, detail="Invalid sensor token.")
+
+
+@router.post("/api/v1/sensors/photo")
+async def sensor_photo(
+    file: UploadFile = File(...),
+    crop: str = Form(""),
+    plot: str = Form("", max_length=60),
+    readings: str = Form("{}", max_length=4000),
+    rechecked: bool = Form(False),
+    first_scan_id: int | None = Form(None),
+    x_sensor_token: str = Header(""),
+):
+    """A photo from the automatic field camera: the same check as a phone scan, saved for FIELD_CAMERA_USER.
+    `check` in the answer tells the Pi what to do next (src/field_check.py). A repeat sends the photo taken with its own
+    light and the first scan's id; both scans are kept, so they can be compared."""
+    _check_sensor_token(x_sensor_token)
+    try:
+        values = SensorReadingIn(device_id="camera", readings=json.loads(readings)).readings
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Bad readings: {exc}") from exc
+    owner = (
+        store.get_user_auth(config.FIELD_CAMERA_USER)
+        if config.FIELD_CAMERA_USER
+        else None
+    )
+    if owner is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Field camera is not configured (set FIELD_CAMERA_USER in .env to an existing username).",
+        )
+    first = store.get_scan(first_scan_id) if first_scan_id is not None else None
+    if first_scan_id is not None and (
+        first is None or first["user_id"] != owner[0]["id"]
+    ):
+        raise HTTPException(status_code=404, detail="First scan not found.")
+    answer = await analyze(
+        file=file,
+        crop=crop,
+        captured_at="",
+        client_request_id=f"{store.FIELD_PHOTO_PREFIX}{uuid.uuid4().hex}",
+        include_advice=False,
+        location="",
+        language="ta",
+        plot=plot,
+        file2=None,
+        file3=None,
+        user=owner[0],
+    )
+    if isinstance(answer, Response):  # the photo was refused
+        return answer
+    scan = answer["scan"]
+    check = field_check.decide(scan, values, rechecked, first)
+    if first:
+        check["first"] = {"scan_id": first["id"]} | {
+            k: first[k] for k in ("summary_state", "disease_label", "disease_confidence")
+        }
+    scan["result"]["check"] = check
+    store.update_scan_result(scan["id"], scan["result"])
+    return answer | {"check": check}
+
+
+@router.post("/api/v1/sensors/readings", status_code=201)
+def sensor_ingest(body: SensorReadingIn, x_sensor_token: str = Header("")):
+    _check_sensor_token(x_sensor_token)
     return {
         "id": store.insert_sensor_reading(
             body.device_id, body.readings, body.measured_at
         )
     }
+
+
+# Buttons pressed in the app or website, waiting for the Pi: {device_id: {action: expiry}}.
+# shortcut: kept in memory (one server process); a press is lost if the server restarts within those 2 minutes.
+_field_commands: dict[str, dict[str, float]] = {}
+FIELD_COMMAND_SECONDS = 120  # an old press must never start the pump later
+
+
+def _may_control_field(user: dict) -> bool:
+    return user["role"] == "admin" or bool(
+        config.FIELD_CAMERA_USER
+        and user["username"].lower() == config.FIELD_CAMERA_USER.lower()
+    )
+
+
+class FieldCommandIn(BaseModel):
+    device_id: str = Field(
+        ..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$"
+    )
+    action: Literal["water", "photo"]
+
+
+@router.post("/api/v1/sensors/command")
+def field_command(body: FieldCommandIn, user: dict = Depends(auth.current_user)):
+    """Water now / Take photo now. The Pi fetches it within seconds and still applies its own safety checks."""
+    if not _may_control_field(user):
+        raise HTTPException(
+            status_code=403,
+            detail="Only the administrator or the field owner can control the pump and camera.",
+        )
+    device = next(
+        (
+            d
+            for d in store.latest_sensor_readings()
+            if d["device_id"] == body.device_id
+        ),
+        None,
+    )
+    age = (
+        (
+            datetime.now(timezone.utc) - datetime.fromisoformat(device["received_at"])
+        ).total_seconds()
+        if device
+        else None
+    )
+    if age is None or age > config.SENSOR_STALE_SECONDS:
+        raise HTTPException(status_code=409, detail="The field device is not connected.")
+    _field_commands.setdefault(body.device_id, {})[body.action] = (
+        time.time() + FIELD_COMMAND_SECONDS
+    )
+    return {"ok": True, "expires_in_seconds": FIELD_COMMAND_SECONDS}
+
+
+@router.get("/api/v1/sensors/commands")
+def field_commands(
+    device_id: str = Query(..., max_length=64), x_sensor_token: str = Header("")
+):
+    """For the Pi: each button press is handed over once."""
+    _check_sensor_token(x_sensor_token)
+    waiting = _field_commands.pop(device_id, {})
+    return {"actions": [a for a, until in waiting.items() if until > time.time()]}
 
 
 @router.get("/api/v1/sensors/status")
@@ -1059,8 +1209,19 @@ def sensor_status(user: dict = Depends(auth.current_user)):
                 "seconds_since_last_reading": int(age),
             }
         )
+    # Random Forest disease risk from each box's last 72 h of readings (src/sensor_risk.py): "learning" until trained
+    risks = sensor_risk.device_risks([d["device_id"] for d in devices])
+    devices = [d | {"ml_risk": risks.get(d["device_id"])} for d in devices]
+    may_control = _may_control_field(user)
+    owner = (
+        store.get_user_auth(config.FIELD_CAMERA_USER)
+        if may_control and config.FIELD_CAMERA_USER
+        else None
+    )
     return {
         "configured": bool(config.SENSOR_INGEST_TOKEN),
+        "can_control": may_control,
+        "field_photo": store.last_field_photo(owner[0]["id"]) if owner else None,
         "stale_after_seconds": config.SENSOR_STALE_SECONDS,
         "devices": devices,
         "message": None
@@ -1118,6 +1279,10 @@ def field_alerts(devices: list[dict], now: datetime | None = None) -> list[dict]
                     "threshold": config.ALERT_SOIL_WET_PCT,
                 }
             )
+        if r.get("tank_ok") == 0:
+            alerts.append(
+                {"code": "tank_empty", "device": dev, "value": 0, "threshold": None}
+            )
         if temp is not None and temp > config.ALERT_HEAT_C:
             alerts.append(
                 {
@@ -1139,6 +1304,42 @@ def field_alerts(devices: list[dict], now: datetime | None = None) -> list[dict]
                     "device": dev,
                     "value": humidity,
                     "threshold": config.ALERT_BLIGHT_HUMIDITY_PCT,
+                }
+            )
+        leaf, soil_temp, lux = r.get("leaf_temp_c"), r.get("soil_temp_c"), r.get("light_lux")
+        # A watered leaf cools itself by sweating; in sun, a leaf hotter than the air is short of water
+        if (
+            leaf is not None
+            and temp is not None
+            and (lux is None or lux >= config.ALERT_SUN_LUX)
+            and leaf - temp >= config.LEAF_STRESS_C
+        ):
+            alerts.append(
+                {
+                    "code": "plant_thirsty",
+                    "device": dev,
+                    "value": round(leaf - temp, 1),
+                    "threshold": config.LEAF_STRESS_C,
+                }
+            )
+        # On clear nights leaves get colder than the air, so the leaf sensor sees frost first
+        coldest = min((t for t in (leaf, temp) if t is not None), default=None)
+        if coldest is not None and coldest <= config.ALERT_FROST_C:
+            alerts.append(
+                {
+                    "code": "frost",
+                    "device": dev,
+                    "value": coldest,
+                    "threshold": config.ALERT_FROST_C,
+                }
+            )
+        if soil_temp is not None and soil_temp >= config.ALERT_SOIL_HOT_C:
+            alerts.append(
+                {
+                    "code": "soil_hot",
+                    "device": dev,
+                    "value": soil_temp,
+                    "threshold": config.ALERT_SOIL_HOT_C,
                 }
             )
     return alerts
@@ -1685,6 +1886,23 @@ async def produce_quality(
     return r | {"advice": PRODUCE[r["label"]][i] if r["label"] else None}
 
 
+class TankMixIn(BaseModel):
+    products: list[str] = Field(..., min_length=2, max_length=5)
+
+
+@router.post("/api/v1/tank-mix")
+def tank_mix_check(body: TankMixIn, user: dict = Depends(auth.current_user)):
+    """Can these sprays share one tank, and in which order? Known clashes only; always a jar test and the labels."""
+    from src import tank_mix
+
+    if any(len(x) > 80 for x in body.products):
+        raise HTTPException(status_code=422, detail="Product names must be at most 80 characters.")
+    try:
+        return tank_mix.check(body.products)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.get("/api/v1/fertilizer")
 def fertilizer(
     n: float = Query(..., ge=0, le=1000),
@@ -1778,12 +1996,53 @@ def device_alerts(status: dict) -> list[dict]:
     return out
 
 
+def leaf_wet_hours(history: list[dict]) -> float:
+    """Hours the leaves have been wet without a break, up to the newest reading (history: oldest first)."""
+    newest = start = None
+    for row in reversed(history):
+        wet = row["readings"].get("leaf_wetness_pct")
+        if wet is None:
+            continue
+        at = datetime.fromisoformat(row["received_at"])
+        # An hour without data is a break: nobody knows whether the leaves dried in between
+        if wet < config.LEAF_WET_PCT or (start and (start - at).total_seconds() > 3600):
+            break
+        newest, start = newest or at, at
+    return (newest - start).total_seconds() / 3600 if start else 0.0
+
+
+def leaf_wet_alerts(devices: list[dict]) -> list[dict]:
+    now = datetime.now(timezone.utc)
+    since = (now.astimezone() - timedelta(hours=24)).isoformat(timespec="seconds")
+    out = []
+    for d in devices:
+        age = (now - datetime.fromisoformat(d["received_at"])).total_seconds()
+        if (
+            age > config.SENSOR_STALE_SECONDS
+            or d["readings"].get("leaf_wetness_pct") is None
+        ):
+            continue
+        hours = leaf_wet_hours(store.sensor_history(d["device_id"], since))
+        if hours >= config.ALERT_LEAF_WET_HOURS:
+            out.append(
+                {
+                    "code": "leaf_wet",
+                    "device": d["device_id"],
+                    "value": round(hours),
+                    "threshold": config.ALERT_LEAF_WET_HOURS,
+                }
+            )
+    return out
+
+
 @router.get("/api/v1/alerts")
 def alerts(user: dict = Depends(auth.current_user)):
     from src import device_status as ds
 
+    devices = store.latest_sensor_readings()
     return {
-        "alerts": field_alerts(store.latest_sensor_readings())
+        "alerts": field_alerts(devices)
+        + leaf_wet_alerts(devices)
         + device_alerts(ds.status())
         + weather_alerts(user)
         + price_alerts(user)
@@ -2021,11 +2280,14 @@ def community_photo(post_id: int, user: dict = Depends(auth.current_user)):
 @router.delete("/api/v1/community/{post_id}")
 def community_delete(post_id: int, user: dict = Depends(auth.current_user)):
     """The author (or an admin) deletes a post; its replies go with it."""
-    post = _visible_post(post_id, user)
-    if post["user_id"] != user["id"] and user["role"] != "admin":
-        raise HTTPException(
-            status_code=403, detail="You can only delete your own posts."
-        )
+    post = store.get_post(post_id)
+    # The author may always delete their own post, also after an admin hid it; others see only what they may see
+    if not (post and post["user_id"] == user["id"]):
+        _visible_post(post_id, user)
+        if user["role"] != "admin":
+            raise HTTPException(
+                status_code=403, detail="You can only delete your own posts."
+            )
     for path in store.delete_post(post_id):
         if os.path.isfile(path):
             os.remove(path)

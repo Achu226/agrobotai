@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import FieldPanel from './FieldPanel';
 import { LangSwitch, getLang, t, t as tr, useLang } from './i18n';
 import { BookOpen, Bug, CalendarDays, FlaskConical, ShoppingBasket, CloudSun, Download, Leaf, LogOut, Megaphone, Package, Sprout, Store, Trash2, TrendingUp, Volume2, Wallet, Wheat, MessagesSquare } from 'lucide-react';
 
@@ -1050,6 +1051,7 @@ export default function FarmerPanel({ apiBase }) {
         </form>
       ) : (
         <>
+          <FieldPanel api={api} raw={raw} />
           <PlotFromQr api={api} download={download} />
           <NearbyAlerts api={api} />
           <SprayAndWeather api={api} location={user?.location || ''} />

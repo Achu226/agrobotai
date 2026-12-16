@@ -4,10 +4,39 @@
   "server_port": 8000,
   "sensor_token": "",
   "interval_seconds": 60,
+  "pump": {
+    "enabled": false,
+    "gpio": 27,
+    "active_high": true,
+    "start_below_pct": 30,
+    "run_seconds": 30,
+    "min_gap_minutes": 60,
+    "max_runs_per_day": 4,
+    "critical_below_pct": 15
+  },
+  "camera": {
+    "enabled": false,
+    "every_minutes": 120,
+    "from_hour": 7,
+    "to_hour": 17,
+    "crop": "",
+    "plot": "",
+    "self_check": false,
+    "light_gpio": 23,
+    "light_active_high": true
+  },
   "sensors": {
     "dht22": {
       "enabled": true,
       "gpio": 17
+    },
+    "sht31": {
+      "enabled": false,
+      "i2c_address": "0x44"
+    },
+    "mlx90614": {
+      "enabled": false,
+      "i2c_address": "0x5A"
     },
     "ds18b20": {
       "enabled": false,
@@ -19,6 +48,25 @@
       "channel": 0,
       "calibration_dry_raw": 21000,
       "calibration_wet_raw": 9000
+    },
+    "leaf_wetness": {
+      "enabled": false,
+      "i2c_address": "0x48",
+      "channel": 1,
+      "calibration_dry_raw": 26000,
+      "calibration_wet_raw": 9000
+    },
+    "bh1750": {
+      "enabled": false,
+      "i2c_address": "0x23"
+    },
+    "battery_ina219": {
+      "enabled": false,
+      "i2c_address": "0x40"
+    },
+    "water_tank": {
+      "enabled": false,
+      "gpio": 22
     },
     "rs485_npk": {
       "enabled": false,

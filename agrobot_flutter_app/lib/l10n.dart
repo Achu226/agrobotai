@@ -328,6 +328,62 @@ const _ta = <String, String>{
       '{s} வினாடிக்கு மேல் தரவு இல்லை — கீழே உள்ளவை கடைசியாகப் பெற்ற மதிப்புகள், நேரடி அல்ல.',
   'Not reported': 'அனுப்பப்படவில்லை',
   'Show last 24 hours': 'கடந்த 24 மணிநேரத்தைக் காட்டு',
+  'Disease risk (sensor ML)': 'நோய் அபாயம் (சென்சார் ML)',
+  'Photo + field check': 'படம் + வயல் சரிபார்ப்பு',
+  'Tank-mix check': 'தொட்டி கலவை சரிபார்ப்பு',
+  'Write the products you want to mix in one tank, one per line, with the form from the label.':
+      'ஒரே தொட்டியில் கலக்க விரும்பும் மருந்துகளை, லேபிளில் உள்ள வடிவத்துடன், ஒரு வரிக்கு ஒன்றாக எழுதுங்கள்.',
+  'Check mix': 'கலவையைச் சரிபார்',
+  'Write 2 to 5 products, one per line.': '2 முதல் 5 மருந்துகளை, ஒரு வரிக்கு ஒன்றாக எழுதுங்கள்.',
+  'Do not mix': 'கலக்க வேண்டாம்',
+  'Mix with care': 'கவனமாகக் கலக்கவும்',
+  'No known clash': 'தெரிந்த முரண்பாடு இல்லை',
+  'Bordeaux mixture or lime is alkaline and spoils other pesticides. Spray it alone.':
+      'போர்டோ கலவை அல்லது சுண்ணாம்பு காரத்தன்மை கொண்டது, மற்ற மருந்துகளைக் கெடுக்கும். தனியாகத் தெளிக்கவும்.',
+  'Sulphur with oil (neem or spray oil) burns leaves. Never spray them together.':
+      'கந்தகத்துடன் எண்ணெய் (வேப்ப எண்ணெய் அல்லது தெளிப்பு எண்ணெய்) இலைகளைக் கருக்கும். ஒன்றாகத் தெளிக்கவே வேண்டாம்.',
+  'Living fungus products (Trichoderma, Beauveria) are killed by fungicides. Spray them separately.':
+      'உயிருள்ள பூஞ்சை மருந்துகள் (டிரைக்கோடெர்மா, பியூவேரியா) பூஞ்சைக்கொல்லிகளால் அழியும். தனியாகத் தெளிக்கவும்.',
+  'Living bacteria products (Bt, Pseudomonas) are killed by copper or antibiotics. Spray them separately.':
+      'உயிருள்ள பாக்டீரியா மருந்துகள் (Bt, சூடோமோனாஸ்) தாமிரம் அல்லது ஆன்டிபயாட்டிக்கால் அழியும். தனியாகத் தெளிக்கவும்.',
+  'The same chemical twice is a double dose. Use only one.': 'ஒரே மருந்து இருமுறை என்பது இரட்டை அளவு. ஒன்றை மட்டும் பயன்படுத்தவும்.',
+  'Banned in India. Do not use it.': 'இந்தியாவில் தடை செய்யப்பட்டது. பயன்படுத்த வேண்டாம்.',
+  'More than 3 products in one tank often clump or burn leaves. Split them into two sprays.':
+      'ஒரு தொட்டியில் 3-க்கு மேற்பட்ட மருந்துகள் கட்டியாகலாம் அல்லது இலையைக் கருக்கலாம். இரண்டு தெளிப்புகளாகப் பிரிக்கவும்.',
+  'Form not known. Add it from the label (WP, SC, EC, SL...) to the name.':
+      'வடிவம் தெரியவில்லை. லேபிளில் உள்ளதை (WP, SC, EC, SL...) பெயருடன் சேர்க்கவும்.',
+  'Fill the tank half with water, then add in this order:': 'தொட்டியில் பாதி தண்ணீர் நிரப்பி, இந்த வரிசையில் சேர்க்கவும்:',
+  'Stir after each one, then fill up with water.': 'ஒவ்வொன்றுக்கும் பின் கலக்கி, பின்னர் தண்ணீரால் நிரப்பவும்.',
+  'Always do a jar test first: mix a little of each in a glass of water. If it clumps, separates or gets hot, do not mix. A label that says "do not mix" always wins.':
+      'முதலில் ஜாடி சோதனை செய்யுங்கள்: ஒவ்வொன்றிலும் சிறிது ஒரு கிளாஸ் தண்ணீரில் கலக்கவும். கட்டியானால், பிரிந்தால் அல்லது சூடானால் கலக்க வேண்டாம். "கலக்க வேண்டாம்" என லேபிள் சொன்னால் அதுவே இறுதி.',
+  'water-soluble fertiliser / bags': 'நீரில் கரையும் உரம் / பைகள்',
+  'dry powder or granules': 'உலர் தூள் அல்லது குருணை',
+  'liquid suspension': 'திரவ கலவை (SC)',
+  'oil-based liquid': 'எண்ணெய் சார்ந்த திரவம் (EC)',
+  'solution': 'கரைசல் (SL)',
+  'sticker / surfactant': 'ஒட்டும் திரவம்',
+  'unknown form': 'தெரியாத வடிவம்',
+  'Based on {w} days of village weather and {s} days of your field sensors.':
+      '{w} நாள் ஊர் வானிலை மற்றும் {s} நாள் உங்கள் வயல் சென்சார் அளவீடுகளின் அடிப்படையில்.',
+  '(no rain data)': '(மழை அளவு இல்லை)',
+  'The weather favoured {d} on {k} of the last {n} days: it fits what the photo shows.':
+      'கடந்த {n} நாட்களில் {k} நாட்கள் வானிலை {d}-க்கு சாதகமாக இருந்தது: படம் காட்டுவதுடன் பொருந்துகிறது.',
+  'Only {k} of the last {n} days favoured {d}. Check a few more leaves to be sure.':
+      'கடந்த {n} நாட்களில் {k} நாள் மட்டுமே {d}-க்கு சாதகம். உறுதிசெய்ய இன்னும் சில இலைகளைப் பாருங்கள்.',
+  'None of the last {n} days favoured {d}. Check other leaves or scan again before spraying.':
+      'கடந்த {n} நாட்களில் எந்த நாளும் {d}-க்கு சாதகமில்லை. தெளிப்பதற்கு முன் மற்ற இலைகளைப் பாருங்கள் அல்லது மீண்டும் ஸ்கேன் செய்யுங்கள்.',
+  'Healthy now, but the last {n} days favoured {list}. Check leaves every 2-3 days.':
+      'இப்போது ஆரோக்கியம், ஆனால் கடந்த {n} நாட்கள் {list}-க்கு சாதகம். 2-3 நாட்களுக்கு ஒருமுறை இலைகளைப் பாருங்கள்.',
+  'The last {n} days did not favour common leaf diseases.': 'கடந்த {n} நாட்கள் பொதுவான இலை நோய்களுக்கு சாதகமில்லை.',
+  'Weather does not drive this problem (virus or mite), so this check does not apply.':
+      'இந்தப் பிரச்சினை வானிலையால் வருவதில்லை (வைரஸ் அல்லது சிலந்திப்பேன்), எனவே இந்தச் சரிபார்ப்பு பொருந்தாது.',
+  'Set your village in your profile to compare with the weather.': 'வானிலையுடன் ஒப்பிட உங்கள் சுயவிவரத்தில் ஊரைச் சேர்க்கவும்.',
+  'Past weather is not available now (no internet?).': 'கடந்த வானிலை இப்போது கிடைக்கவில்லை (இணையம் இல்லையா?).',
+  'No weather rule for this disease yet.': 'இந்த நோய்க்கு இன்னும் வானிலை விதி இல்லை.',
+  '{p}% (learned from {n} labelled photos)': '{p}% ({n} சரிபார்த்த படங்களிலிருந்து கற்றது)',
+  'Learning: {d} disease and {h} healthy photos so far, needs {n} of each':
+      'கற்கிறது: இதுவரை {d} நோய், {h} ஆரோக்கிய படங்கள்; ஒவ்வொன்றிலும் {n} தேவை',
+  'Needs more readings from the last 3 days': 'கடந்த 3 நாட்களின் அளவீடுகள் இன்னும் தேவை',
   'Not enough readings in the last 24 hours to draw a trend.':
       'கடந்த 24 மணிநேரத்தில் போக்கைக் காட்டப் போதுமான அளவீடுகள் இல்லை.',
   '{n} readings in the last 24 hours': 'கடந்த 24 மணிநேரத்தில் {n} அளவீடுகள்',
@@ -346,6 +402,41 @@ const _ta = <String, String>{
       'காற்று வெப்பநிலை மிக அதிகம் ({device}: {value} °C). மாலையில் நீர் பாய்ச்சி, வாடுதலைக் கவனிக்கவும்.',
   'Cool and very humid ({value}% humidity at {device}): high risk of blight. Inspect the leaves today.':
       'குளிர்ந்த, மிக ஈரமான வானிலை ({device}: ஈரப்பதம் {value}%): கருகல் நோய் அபாயம் அதிகம். இன்றே இலைகளைச் சரிபார்க்கவும்.',
+  'Leaf wetness': 'இலை ஈரம்',
+  'Leaf wetness (raw ADC)': 'இலை ஈரம் (மூல மதிப்பு)',
+  'Light': 'வெளிச்சம்',
+  'Battery': 'மின்கலம்',
+  'Solar power (+ charging, − in use)': 'சூரிய மின்சாரம் (+ சார்ஜ் ஆகிறது, − பயன்பாடு)',
+  'Leaf temperature': 'இலை வெப்பநிலை',
+  'Watering': 'நீர்ப்பாசனம்',
+  'Paused': 'நிறுத்தப்பட்டுள்ளது',
+  'The first photo gave no sure answer, so the kit took a second photo with its own light.': 'முதல் படத்தில் உறுதியான முடிவு கிடைக்கவில்லை, அதனால் கருவி தன் விளக்கொளியில் இரண்டாவது படம் எடுத்தது.',
+  'Still not sure. Show this photo to an agriculture officer.': 'இன்னும் உறுதியில்லை. இந்தப் படத்தை வேளாண் அலுவலரிடம் காட்டுங்கள்.',
+  'The leaves were wet and this disease spreads in water, so automatic watering paused for up to {n} h.': 'இலைகள் ஈரமாக இருந்தன, இந்த நோய் நீரில் பரவும். அதனால் தானியங்கி நீர்ப்பாசனம் {n} மணி நேரம் வரை நிறுத்தப்பட்டது.',
+  'The leaf was hotter than the air (a thirsty plant), so watering was not paused.': 'இலை காற்றை விட வெப்பமாக இருந்தது (செடிக்குத் தண்ணீர் தேவை), அதனால் நீர்ப்பாசனம் நிறுத்தப்படவில்லை.',
+  'Last photo from the field camera': 'வயல் கேமராவின் கடைசிப் படம்',
+  'The two photos gave different answers.': 'இரண்டு படங்களும் வெவ்வேறு முடிவைத் தந்தன.',
+  'Water tank': 'தண்ணீர்த் தொட்டி',
+  'Has water': 'தண்ணீர் உள்ளது',
+  'Empty': 'காலி',
+  'Water now': 'இப்போது நீர் பாய்ச்சு',
+  'Take photo now': 'இப்போது படம் எடு',
+  'Start the pump in the field now?': 'வயலில் பம்பை இப்போது இயக்கவா?',
+  'Sent. The pump starts in a few seconds, unless the tank is empty or the daily limit is reached.':
+      'அனுப்பப்பட்டது. தொட்டி காலியாக இல்லாமலும் தினசரி வரம்பு முடியாமலும் இருந்தால், சில வினாடிகளில் பம்ப் இயங்கும்.',
+  'Sent. The new photo appears in your scans in about half a minute.':
+      'அனுப்பப்பட்டது. புதிய படம் சுமார் அரை நிமிடத்தில் உங்கள் ஸ்கேன்களில் தெரியும்.',
+  'Pump runs in 24 h': '24 மணி நேரத்தில் பம்ப் இயங்கிய முறை',
+  'Leaves have been wet for {value} hours at {device}: high risk of fungal disease. Inspect the leaves today.':
+      '{device}: இலைகள் {value} மணி நேரமாக ஈரமாக உள்ளன. பூஞ்சை நோய் அபாயம் அதிகம். இன்றே இலைகளைச் சரிபார்க்கவும்.',
+  'Leaves are {value} °C hotter than the air at {device}: the plants are short of water. Check the soil and water them.':
+      '{device}: இலைகள் காற்றை விட {value} °C அதிகச் சூடாக உள்ளன. செடிகளுக்குத் தண்ணீர் போதவில்லை. மண்ணைச் சரிபார்த்துத் தண்ணீர் பாய்ச்சவும்.',
+  'Frost risk: {value} °C at {device}. Cover young plants tonight and water the field lightly in the evening.':
+      '{device}: உறைபனி அபாயம் ({value} °C). இன்றிரவு இளம் செடிகளை மூடவும்; மாலையில் வயலுக்கு லேசாகத் தண்ணீர் பாய்ச்சவும்.',
+  'Soil is very hot ({value} °C at {device}). Cover the soil with dry leaves or straw and water in the evening.':
+      '{device}: மண் மிகவும் சூடாக உள்ளது ({value} °C). மண்ணைக் காய்ந்த இலை அல்லது வைக்கோலால் மூடவும்; மாலையில் தண்ணீர் பாய்ச்சவும்.',
+  'The water tank at {device} is empty. The pump stays off until you fill it.':
+      '{device}: தண்ணீர்த் தொட்டி காலியாக உள்ளது. நீங்கள் நிரப்பும் வரை பம்ப் இயங்காது.',
   'Sensor {device} has sent no data for {value} min.':
       'சென்சார் {device} {value} நிமிடங்களாகத் தரவு அனுப்பவில்லை.',
   // weather app view

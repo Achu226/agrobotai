@@ -41,15 +41,21 @@
     "Peach_bacterial_spot",
     "Peach_healthy",
     "Raspberry_healthy",
-    "Rice_bacterial_blight",
     "Rice_blast",
-    "Rice_brown_spot",
     "Rice_healthy",
     "Rice_tungro",
     "Soybean_healthy",
     "Squash_powdery_mildew",
     "Strawberry_healthy",
-    "Strawberry_leaf_scorch"
+    "Strawberry_leaf_scorch",
+    "Money_plant_bacterial_wilt",
+    "Money_plant_healthy",
+    "Money_plant_manganese_toxicity",
+    "Rose_healthy",
+    "Rose_insect_damage",
+    "Rose_leaf_spot",
+    "Rice_bacterial_blight",
+    "Rice_brown_spot"
   ],
   "input": {
     "shape": [
@@ -61,14 +67,14 @@
     "layout": "NCHW",
     "range": "0-1 then ImageNet mean/std"
   },
-  "val_accuracy": 99.54873646209386,
+  "val_accuracy": 99.56071540633825,
   "source_file": "disease_model.pt",
-  "source_sha256": "252d3db9941ca753452ad6eb327e3983958f066e79b2980fc2d5b8ab9cf64970",
-  "onnx_sha256": "d4f57a29e7257e27a6cd0bece7989ed6944c89a4b08d06b77a82d7684cf45ef7",
-  "exported_at": "2026-11-28T15:55:47",
+  "source_sha256": "0a02f1464f2f1d6eea483f965a11877614a8d4faf25e41fe364368d203ae0ea3",
+  "onnx_sha256": "8cd6820579932e1ceea5833accff18d5c799ecc4ae257b38c2453e91c8999e6b",
+  "exported_at": "2026-12-15T21:08:22",
   "verified": {
     "photos": 24,
     "top1_agreement": "48/48",
-    "max_prob_diff": 6.556510925292969e-07
+    "max_prob_diff": 4.172325134277344e-07
   }
 }

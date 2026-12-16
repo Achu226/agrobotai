@@ -16,13 +16,32 @@ const _sensorLabels = {
   'soil_temp_c': ('Soil temperature', ' °C', Icons.thermostat),
   'air_temp_c': ('Air temperature', ' °C', Icons.device_thermostat),
   'humidity_pct': ('Air humidity', '%', Icons.cloud_outlined),
+  'leaf_temp_c': ('Leaf temperature', ' °C', Icons.thermostat_auto),
   'soil_ph': ('Soil pH', '', Icons.science_outlined),
   'soil_ec': ('Soil EC', ' µS/cm', Icons.bolt_outlined),
   'n': ('Nitrogen (N)', ' mg/kg', Icons.grass),
   'p': ('Phosphorus (P)', ' mg/kg', Icons.grass),
   'k': ('Potassium (K)', ' mg/kg', Icons.grass),
   'soil_moisture_raw': ('Soil moisture (raw ADC)', '', Icons.memory),
+  'leaf_wetness_pct': ('Leaf wetness', '%', Icons.eco_outlined),
+  'leaf_wetness_raw': ('Leaf wetness (raw ADC)', '', Icons.memory),
+  'light_lux': ('Light', ' lux', Icons.light_mode_outlined),
+  'battery_v': ('Battery', ' V', Icons.battery_charging_full),
+  'battery_w': ('Solar power (+ charging, − in use)', ' W', Icons.solar_power_outlined),
+  'tank_ok': ('Water tank', '', Icons.propane_tank_outlined),
+  'pump_runs_24h': ('Pump runs in 24 h', '', Icons.water),
+  'watering_hold': ('Watering', '', Icons.pause_circle_outline),
 };
+
+/// What the kit decided after its last photo (src/field_check.py on the server).
+List<String> _checkNotes(BuildContext context, Map<String, dynamic> c) => [
+      if (c['rechecked'] == true) context.tr('The first photo gave no sure answer, so the kit took a second photo with its own light.'),
+      if (c['reason'] == 'photos_disagree') context.tr('The two photos gave different answers.'),
+      if (c['ask_expert'] == true) context.tr('Still not sure. Show this photo to an agriculture officer.'),
+      if (c['reason'] == 'wet_leaves')
+        context.tr('The leaves were wet and this disease spreads in water, so automatic watering paused for up to {n} h.', {'n': c['hold_hours']}),
+      if (c['reason'] == 'plant_thirsty') context.tr('The leaf was hotter than the air (a thirsty plant), so watering was not paused.'),
+    ];
 
 /// IoT tab: live readings from the Raspberry Pi sensor agent (iot/raspberry_pi). Only readings that
 /// actually arrived at the laptop are shown, with their age; nothing is simulated.
@@ -88,6 +107,8 @@ class _SensorsScreenState extends State<SensorsScreen> {
           final d = snap.data!;
           final devices = (d['devices'] as List?)?.cast<Map<String, dynamic>>() ?? [];
           final alerts = context.watch<AlertsState?>()?.alerts ?? const [];
+          final photo = d['field_photo'] as Map<String, dynamic>?;
+          final notes = _checkNotes(context, photo?['check'] as Map<String, dynamic>? ?? const {});
           return ListView(padding: const EdgeInsets.all(16), children: [
             _ServerDeviceCard(future: _device),
             if (alerts.isNotEmpty)
@@ -98,6 +119,15 @@ class _SensorsScreenState extends State<SensorsScreen> {
                 color: Colors.orange,
               ),
             if (alerts.isNotEmpty) const SizedBox(height: 12),
+            if (notes.isNotEmpty) ...[
+              MessagePanel(
+                icon: Icons.photo_camera_outlined,
+                title: context.tr('Last photo from the field camera'),
+                message: [shortTime(photo?['received_at'] as String?), ...notes].join('\n'),
+                color: Colors.orange,
+              ),
+              const SizedBox(height: 12),
+            ],
             if (devices.isNotEmpty) const IrrigationCard(),
             if (d['configured'] != true)
               const MessagePanel(
@@ -113,7 +143,12 @@ class _SensorsScreenState extends State<SensorsScreen> {
               const SizedBox(height: 12),
               const _SetupSteps(),
             ],
-            for (final dev in devices) _DeviceCard(device: dev, staleAfter: d['stale_after_seconds']),
+            for (final dev in devices)
+              _DeviceCard(
+                device: dev,
+                staleAfter: d['stale_after_seconds'],
+                canControl: d['can_control'] == true,
+              ),
             const SizedBox(height: 8),
             Text(context.tr('Soil readings describe growing conditions; they cannot by themselves diagnose a leaf disease.'),
                 style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
@@ -125,10 +160,11 @@ class _SensorsScreenState extends State<SensorsScreen> {
 }
 
 class _DeviceCard extends StatefulWidget {
-  const _DeviceCard({required this.device, required this.staleAfter});
+  const _DeviceCard({required this.device, required this.staleAfter, required this.canControl});
 
   final Map<String, dynamic> device;
   final Object? staleAfter;
+  final bool canControl;
 
   @override
   State<_DeviceCard> createState() => _DeviceCardState();
@@ -142,6 +178,34 @@ class _DeviceCardState extends State<_DeviceCard> {
     if (seconds < 90) return context.tr('{n} s ago', {'n': seconds});
     if (seconds < 5400) return context.tr('{n} min ago', {'n': (seconds / 60).round()});
     return context.tr('{n} h ago', {'n': (seconds / 3600).toStringAsFixed(1)});
+  }
+
+  /// "Water now" / "Take photo now": the Pi picks the press up within seconds and still applies its own safety checks.
+  Future<void> _press(String action) async {
+    if (action == 'water') {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.tr('Start the pump in the field now?')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.tr('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('Water now'))),
+          ],
+        ),
+      );
+      if (yes != true) return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final sent = context.tr(action == 'water'
+        ? 'Sent. The pump starts in a few seconds, unless the tank is empty or the daily limit is reached.'
+        : 'Sent. The new photo appears in your scans in about half a minute.');
+    try {
+      await context.read<SessionState>().api.fieldCommand('${widget.device['device_id']}', action);
+      messenger.showSnackBar(SnackBar(content: Text(sent)));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -163,14 +227,32 @@ class _DeviceCardState extends State<_DeviceCard> {
               style: TextStyle(color: Colors.red.shade800)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final e in readings.entries)
+          for (final e in readings.entries.where((e) => e.key != 'camera_on' && !(e.key == 'watering_hold' && e.value != 1)))
             _ReadingTile(
               label: context.tr(_sensorLabels[e.key]?.$1 ?? e.key),
-              value: e.value == null ? context.tr('Not reported') : '${e.value}${_sensorLabels[e.key]?.$2 ?? ''}',
+              value: e.value == null
+                  ? context.tr('Not reported')
+                  : e.key == 'tank_ok'
+                      ? context.tr(e.value == 0 ? 'Empty' : 'Has water')
+                      : e.key == 'watering_hold'
+                      ? context.tr('Paused')
+                      : '${e.value}${_sensorLabels[e.key]?.$2 ?? ''}',
               icon: _sensorLabels[e.key]?.$3 ?? Icons.sensors,
               live: connected,
             ),
         ]),
+        if (dev['ml_risk'] is Map) _MlRisk(dev['ml_risk'] as Map<String, dynamic>),
+        if (widget.canControl && connected) ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (readings.containsKey('pump_runs_24h'))
+              FilledButton.icon(
+                  onPressed: () => _press('water'), icon: const Icon(Icons.water_drop), label: Text(context.tr('Water now'))),
+            if (readings['camera_on'] == 1)
+              FilledButton.icon(
+                  onPressed: () => _press('photo'), icon: const Icon(Icons.photo_camera), label: Text(context.tr('Take photo now'))),
+          ]),
+        ],
         const SizedBox(height: 8),
         if (_history == null)
           TextButton.icon(
@@ -189,7 +271,7 @@ class _DeviceCardState extends State<_DeviceCard> {
               final keys = {for (final r in rows) ...((r['readings'] as Map?)?.keys.cast<String>() ?? const <String>[])};
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(context.tr('{n} readings in the last 24 hours', {'n': rows.length}), style: const TextStyle(fontSize: 12)),
-                for (final k in keys)
+                for (final k in keys.difference(const {'camera_on', 'tank_ok', 'pump_runs_24h', 'watering_hold'}))
                   _Trend(
                     label: context.tr(_sensorLabels[k]?.$1 ?? k),
                     unit: _sensorLabels[k]?.$2 ?? '',
@@ -366,5 +448,33 @@ class _SetupSteps extends StatelessWidget {
     return SectionCard(title: 'Connect your Raspberry Pi', icon: Icons.developer_board, children: [
       for (var i = 0; i < steps.length; i++) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${i + 1}. ${steps[i]}')),
     ]);
+  }
+}
+
+
+/// Random Forest disease risk from this box's last 3 days of readings (server: src/sensor_risk.py).
+class _MlRisk extends StatelessWidget {
+  const _MlRisk(this.risk);
+
+  final Map<String, dynamic> risk;
+
+  @override
+  Widget build(BuildContext context) {
+    final String text;
+    Color? colour;
+    if (risk['ok'] == true) {
+      final pct = (risk['risk_pct'] as num).round();
+      colour = pct >= 70 ? Colors.red.shade800 : pct >= 40 ? Colors.orange.shade800 : Colors.green.shade800;
+      text = context.tr('{p}% (learned from {n} labelled photos)', {'p': pct, 'n': risk['trained_on']});
+    } else if (risk['code'] == 'learning') {
+      text = context.tr('Learning: {d} disease and {h} healthy photos so far, needs {n} of each',
+          {'d': risk['disease'], 'h': risk['healthy'], 'n': risk['need_each']});
+    } else {
+      text = context.tr('Needs more readings from the last 3 days');
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: InfoRow(context.tr('Disease risk (sensor ML)'), text, valueColor: colour),
+    );
   }
 }

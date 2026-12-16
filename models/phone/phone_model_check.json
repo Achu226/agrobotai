@@ -2,21 +2,21 @@
  "size_mb": 40.5,
  "sets": {
   "lab": {
-   "n": 375,
-   "float": 100.0,
-   "int8": 100.0,
-   "agree_pct": 100.0
+   "n": 374,
+   "float": 98.93,
+   "int8": 99.2,
+   "agree_pct": 99.73
   },
   "field": {
    "n": 236,
-   "float": 69.92,
-   "int8": 69.92,
+   "float": 71.61,
+   "int8": 71.61,
    "agree_pct": 100.0
   },
   "added crops": {
-   "n": 819,
-   "float": 96.95,
-   "int8": 96.95,
+   "n": 769,
+   "float": 97.4,
+   "int8": 97.4,
    "agree_pct": 100.0
   }
  }

@@ -110,7 +110,7 @@ The sensor agent is in `sensors/`. `install_pi.sh` points it at this Pi (`http:/
 Safety rules:
 - GPIO pins are **3.3 V only**. Never connect 5 V or 12 V signals to them.
 - The RS485 soil sensor connects through the USB-RS485 adapter, with its own 12 V supply.
-- No pump or relay is switched by this software. Add one only with a relay module, a separate pump supply and real moisture readings.
+- The pump relay is **off by default**. Turn it on only with a 3.3 V-trigger relay module, a separate pump supply and a calibrated moisture sensor: `iot/raspberry_pi/README.md`, section 4b.
 
 ## 7. AI advice, health card, backups
 

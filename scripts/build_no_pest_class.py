@@ -24,6 +24,19 @@ def photos(root: Path) -> list[Path]:
     return sorted(f for f in root.rglob("*") if f.suffix.lower() in EXTS and "Spider_mites" not in f.parent.name)
 
 
+EXTRA_FIELD = {"train": 2500, "val": 500, "test": 500}
+FIELD_PREFIXES = ("rice_", "banana_", "other_", "field_")  # real field photos in the disease datasets (not PlantVillage)
+
+
+def field_leaves(split: str) -> list[Path]:
+    """Outdoor leaves from the disease datasets; insect-damage classes are left out (their photos may show the insect)."""
+    out = []
+    for root in (ROOT / "data/disease_field_extra" / split, ROOT / "data/disease_ext" / split):
+        out += [f for f in photos(root) if f.name.startswith(FIELD_PREFIXES)
+                and "insect" not in f.parent.name.lower() and "pest" not in f.parent.name.lower()]
+    return out
+
+
 def main() -> int:
     rng = random.Random(2026)
     lab = {s: photos(ROOT / "data/disease" / s) for s in ("train", "val", "test")}
@@ -37,9 +50,14 @@ def main() -> int:
             shutil.rmtree(dest)
         dest.mkdir(parents=True)
         chosen = [("pv", f) for f in rng.sample(lab[split], n_lab)] + [("pd", f) for f in field[split]]
+        # Real outdoor leaves of the added crops and of unsupported plants, same split as the disease model's: with
+        # only lab/PlantDoc leaves the IP102 pest model called 36 of 88 field maize leaves a pest (2026-12-15)
+        more = sorted(field_leaves(split))
+        rng.shuffle(more)
+        chosen += [("fx", f) for f in more[: EXTRA_FIELD[split]]]
         for i, (src, f) in enumerate(chosen):
             shutil.copy2(f, dest / f"{src}_{i:04d}{f.suffix.lower()}")
-        print(f"{split}: {n_lab} lab + {len(field[split])} field leaves -> {dest}")
+        print(f"{split}: {n_lab} lab + {len(field[split])} PlantDoc + {min(len(more), EXTRA_FIELD[split])} other field leaves -> {dest}")
     return 0
 
 

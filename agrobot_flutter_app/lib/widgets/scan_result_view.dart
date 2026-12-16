@@ -13,6 +13,7 @@ import '../state/session_state.dart';
 import 'advice_card.dart';
 import 'common.dart';
 import 'dosage_card.dart';
+import 'field_evidence_card.dart';
 import 'speak_button.dart';
 import '../services/voice.dart';
 
@@ -309,6 +310,7 @@ class _ScanResultViewState extends State<ScanResultView> {
           ]),
       if (r.raw['nutrient'] is Map) _nutrientCard((r.raw['nutrient'] as Map).cast<String, dynamic>()),
       AdviceCard(scan: scan),
+      FieldEvidenceCard(scanId: scan.id),
       DosageCard(scan: scan),
       if (color == Colors.red)
         OutlinedButton.icon(

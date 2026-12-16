@@ -19,3 +19,4 @@ python-docx>=1.1
 edge-tts>=7.0
 transformers>=4.50
 accelerate>=1.0
+scikit-learn>=1.10  # Random Forest sensor disease-risk model (src/sensor_risk.py)

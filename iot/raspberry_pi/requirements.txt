@@ -1,5 +1,11 @@
 # Install only what matches the sensors you enabled in config.json
+# gpiozero and lgpio (float switch, pump, light) come from apt, see README 3: pip may try to compile lgpio and fail
+gpiod>=2.2.2,<3                 # GPIO driver the adafruit libraries need on a Raspberry Pi
 adafruit-circuitpython-dht      # dht22
+adafruit-circuitpython-sht31d   # sht31 (air temperature + humidity)
+adafruit-circuitpython-mlx90614 # mlx90614 (leaf temperature)
 adafruit-circuitpython-ads1x15  # soil_ads1115 (capacitive soil moisture via ADS1115)
+adafruit-circuitpython-bh1750   # bh1750 (light)
+adafruit-circuitpython-ina219   # battery_ina219 (solar battery)
 minimalmodbus                   # rs485_npk (7-in-1 soil sensor)
 # ds18b20 needs no package (uses the kernel 1-Wire driver)

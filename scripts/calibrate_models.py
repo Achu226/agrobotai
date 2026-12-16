@@ -39,6 +39,9 @@ def split_files(task: str, split: str, classes: dict) -> list[tuple[Path, int]]:
         roots += [ROOT / "data" / "disease_ext" / split, ROOT / "data" / "disease_garden" / split]
     if task == "pest":  # openly licensed rice and tomato pests (scripts/build_open_pest_dataset.py)
         roots += [ROOT / "data" / "pest_open" / split]
+        # IP102 pest set (scripts/build_ip102_pest_dataset.py) already holds the data/pest no_pest leaves: use it alone
+        if (ROOT / "data" / "pest_ip102" / split).is_dir():
+            roots = [ROOT / "data" / "pest_ip102" / split]
     out = []
     for root in roots:
         for class_dir in sorted(root.iterdir()) if root.is_dir() else []:
@@ -88,11 +91,11 @@ def fit_temperature(logits: torch.Tensor, labels: torch.Tensor) -> float:
     return float(log_t.exp().item())
 
 
-def summarize(name, wrapper, classes):
+def summarize(name, wrapper, classes, fit_files=None):
     t0 = time.time()
     val_logits, val_y, val_q = collect(wrapper, split_files(name, "val", classes))
     test_logits, test_y, test_q = collect(wrapper, split_files(name, "test", classes))
-    temperature = fit_temperature(val_logits, val_y)
+    temperature = fit_temperature(*(collect(wrapper, fit_files)[:2] if fit_files else (val_logits, val_y)))
     before = ece(F.softmax(test_logits, 1), test_y)
     after = ece(F.softmax(test_logits / temperature, 1), test_y)
     acc = float(test_logits.argmax(1).eq(test_y).float().mean() * 100)
@@ -109,7 +112,11 @@ def summarize(name, wrapper, classes):
 
 
 def main():
-    disease, dq = summarize("disease", load_disease_model(), DISEASE_CLASSES)
+    # Lab photos are too easy: a temperature fitted on them makes wrong answers on real field photos look sure.
+    from scripts.train_field_model import build_splits
+
+    field_val = [(f, i) for f, i, _ in build_splits()[3]]
+    disease, dq = summarize("disease", load_disease_model(), DISEASE_CLASSES, field_val)
     pest, pq = summarize("pest", load_pest_model(), PEST_CLASSES)
 
     q = {k: np.array([x[k] for x in dq + pq]) for k in ("sharpness", "brightness")}

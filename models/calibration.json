@@ -1,21 +1,21 @@
 {
   "created": "2026-11-10T11:36:09",
-  "method": "temperature scaling fitted on the validation split; ECE reported on the test split; only the disease model was refit for the 48-class model (pest and image-quality kept from 2026-10-18T22:43:23); pest refit 2026-11-28 for the 23-class combined pest model",
+  "method": "temperature scaling fitted on the validation split; ECE reported on the test split; only the disease model was refit for the 48-class model (pest and image-quality kept from 2026-10-18T22:43:23); pest refit 2026-11-28 for the 23-class combined pest model; disease refit 2026-12-15 for the 54-class model (rice blight + brown spot added), temperature from its PlantDoc field validation photos (the hardest, most farm-like set); pest refit 2026-12-15 for the 15-class IP102 pest model (v2, field no_pest leaves)",
   "disease": {
-    "temperature": 0.6386,
-    "test_accuracy_single_view": 99.11,
-    "ece_test_before": 0.0489,
-    "ece_test_after": 0.0036,
-    "n_val": 6924,
-    "n_test": 6399
+    "temperature": 1.0117,
+    "test_accuracy_single_view": 98.8,
+    "ece_test_before": 0.0802,
+    "ece_test_after": 0.0855,
+    "n_val": 6808,
+    "n_test": 6828
   },
   "pest": {
-    "temperature": 1.0889,
-    "test_accuracy_single_view": 96.73,
-    "ece_test_before": 0.0169,
-    "ece_test_after": 0.0179,
-    "n_val": 1211,
-    "n_test": 1069
+    "temperature": 0.8953,
+    "test_accuracy_single_view": 87.25,
+    "ece_test_before": 0.0619,
+    "ece_test_after": 0.0492,
+    "n_val": 3513,
+    "n_test": 3513
   },
   "image_quality": {
     "note": "Limits are set just below the 0.5th percentile of the training-domain validation+test images.",
